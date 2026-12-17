@@ -304,21 +304,18 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                             onClick = {
                                 if (loading) return@Card
                                 loading = true
-                                Thread {
-                                    try {
-                                        val connected = BixolonPrinterManager.connect(context, device)
-                                        context.mainExecutor.execute {
-                                            loading = false
-                                            if (connected) onConnected(BixolonPrinterManager.connectedName ?: name)
-                                            else error = "Could not connect to printer"
-                                        }
-                                    } catch (e: Exception) {
-                                        context.mainExecutor.execute {
-                                            loading = false
-                                            error = e.message ?: "Connection failed"
-                                        }
+                                try {
+                                    if (BixolonPrinterManager.connect(context, device)) {
+                                        loading = false
+                                        onConnected(BixolonPrinterManager.connectedName ?: name)
+                                    } else {
+                                        loading = false
+                                        error = "Could not connect to printer"
                                     }
-                                }.start()
+                                } catch (e: Exception) {
+                                    loading = false
+                                    error = e.message ?: "Connection failed"
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
