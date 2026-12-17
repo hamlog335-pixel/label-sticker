@@ -273,7 +273,19 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 Slider(value = selectedElement.cropHeight.coerceIn(.2f, 1f - selectedElement.cropTop), onValueChange = { v -> updateSelected { it.copy(cropHeight = v) } }, valueRange = .2f..(1f - selectedElement.cropTop).coerceAtLeast(.2f))
                 TextButton(onClick = { updateSelected { it.copy(cropLeft = 0f, cropTop = 0f, cropWidth = 1f, cropHeight = 1f) } }) { Text("پوری تصویر استعمال کریں") }
             }
-            OutlinedButton(onClick = { updateSelected { it.copy(layer = (elements.maxOfOrNull { v -> v.layer } ?: 0) + 1) } }, modifier = Modifier.fillMaxWidth()) { Text("منتخب چیز کو آگے لائیں") }
+            OutlinedButton(onClick = {
+                val ordered = elements.sortedBy { it.layer }
+                val index = ordered.indexOfFirst { it.id == selectedElementId }
+                if (index >= 0 && index < ordered.lastIndex) {
+                    val current = ordered[index]
+                    val next = ordered[index + 1]
+                    elements = elements.map { when (it.id) {
+                        current.id -> it.copy(layer = next.layer)
+                        next.id -> it.copy(layer = current.layer)
+                        else -> it
+                    } }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("منتخب چیز کو ایک درجہ آگے لائیں") }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("متن کا سائز", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
