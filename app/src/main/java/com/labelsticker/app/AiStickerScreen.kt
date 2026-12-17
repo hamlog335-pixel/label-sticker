@@ -47,6 +47,9 @@ fun AiStickerScreen(onBack: () -> Unit) {
     var customHeight by remember { mutableStateOf("19") }
     var generatedLabel by remember { mutableStateOf<SavedLabel?>(null) }
     var printing by remember { mutableStateOf(false) }
+    var showPrintPreview by remember { mutableStateOf(false) }
+    var copyCount by remember { mutableStateOf("1") }
+    var printerConnected by remember { mutableStateOf(BixolonPrinterManager.isConnected()) }
     var showPrinterPicker by remember { mutableStateOf(false) }
     var sizeMenuExpanded by remember { mutableStateOf(false) }
     val todayDigits = remember { java.text.SimpleDateFormat("ddMMyy", java.util.Locale.US).format(java.util.Date()) }
@@ -59,9 +62,53 @@ fun AiStickerScreen(onBack: () -> Unit) {
             onDismiss = { showPrinterPicker = false },
             onConnected = { name ->
                 showPrinterPicker = false
+                printerConnected = true
                 Toast.makeText(context, uiText("Printer connected: $name"), Toast.LENGTH_SHORT).show()
             }
         )
+    }
+
+
+    if (showPrintPreview) {
+        val label = generatedLabel
+        if (label != null) {
+            AlertDialog(
+                onDismissRequest = { if (!printing) showPrintPreview = false },
+                title = { Text(uiText("Print preview"), fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        stickerBitmap?.let { bitmap ->
+                            Image(bitmap = bitmap.asImageBitmap(), contentDescription = uiText("Sticker print preview"), modifier = Modifier.fillMaxWidth().aspectRatio(label.width.toFloat() / label.height.toFloat()), contentScale = ContentScale.Fit)
+                        }
+                        Text(uiText("Size: $selectedSize"), color = Color.Gray)
+                        OutlinedTextField(value = copyCount, onValueChange = { copyCount = it.filter(Char::isDigit).take(3) }, label = { Text(uiText("Number of copies")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text(uiText(if (printerConnected && BixolonPrinterManager.isConnected()) "Printer connected" else "Printer not connected"), color = if (printerConnected && BixolonPrinterManager.isConnected()) Color(0xFF15803D) else Color(0xFFB45309))
+                            TextButton(onClick = { showPrinterPicker = true }) {
+                                Icon(Icons.Default.Bluetooth, contentDescription = null)
+                                Text(uiText("Bluetooth"))
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = !printing && copyCount.toIntOrNull() in 1..999 && printerConnected && BixolonPrinterManager.isConnected(), onClick = {
+                        val count = copyCount.toIntOrNull()?.coerceIn(1, 999) ?: 1
+                        printing = true
+                        Thread {
+                            try {
+                                val result = BixolonPrinterManager.printLabel(context, label, count)
+                                context.mainExecutor.execute { printing = false; showPrintPreview = false; Toast.makeText(context, uiText(result), Toast.LENGTH_LONG).show() }
+                            } catch (e: Exception) {
+                                val message = e.message?.takeIf { it.isNotBlank() } ?: "Printing failed"
+                                context.mainExecutor.execute { printing = false; Toast.makeText(context, uiText(message), Toast.LENGTH_LONG).show() }
+                            }
+                        }.start()
+                    }) { Text(uiText(if (printing) "Printing..." else "Print")) }
+                },
+                dismissButton = { TextButton(onClick = { showPrintPreview = false }, enabled = !printing) { Text(uiText("Cancel")) } }
+            )
+        }
     }
 
     fun clearForm() {
@@ -170,26 +217,13 @@ fun AiStickerScreen(onBack: () -> Unit) {
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = {
-                            if (printing) return@OutlinedButton
-                            printing = true
-                            Thread {
-                                try {
-                                    val result = BixolonPrinterManager.printLabel(context, label, 1)
-                                    context.mainExecutor.execute { printing = false; Toast.makeText(context, uiText(result), Toast.LENGTH_LONG).show() }
-                                } catch (e: Exception) {
-                                    val message = e.message?.takeIf { it.isNotBlank() } ?: "Printing failed"
-                                    context.mainExecutor.execute { printing = false; Toast.makeText(context, uiText(message), Toast.LENGTH_LONG).show() }
-                                }
-                            }.start()
-                        },
+                        onClick = { copyCount = "1"; printerConnected = BixolonPrinterManager.isConnected(); showPrintPreview = true },
                         modifier = Modifier.weight(1f).height(46.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
-                        enabled = !printing
+                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(2.dp))
-                        Text(uiText(if (printing) "Printing" else "Print"), fontSize = 10.sp, maxLines = 1)
+                        Text(uiText("Print"), fontSize = 10.sp, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = {
@@ -225,7 +259,7 @@ fun AiStickerScreen(onBack: () -> Unit) {
 }
 
 private fun renderAiStickerImage(label: SavedLabel): Bitmap {
-    val dpi = 203f
+    val dpi = 406f
     val w = (label.width / 25.4f * dpi).toInt().coerceAtLeast(1)
     val h = (label.height / 25.4f * dpi).toInt().coerceAtLeast(1)
     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -271,7 +305,7 @@ private fun renderAiStickerImage(label: SavedLabel): Bitmap {
             textSize = (15f * dpi / 160f).coerceAtLeast(8f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        val target = w * 0.88f
+        val target = w * 0.68f
         val measured = p.measureText(formula).coerceAtLeast(1f)
         p.textScaleX = target / measured
         val baseline = h * 0.88f
