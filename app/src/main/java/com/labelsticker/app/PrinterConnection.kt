@@ -56,8 +56,12 @@ object BixolonPrinterManager {
     }
 
     fun printLabel(context: android.content.Context, label: SavedLabel, copies: Int = 1): String {
-        val sdk = printer ?: throw IllegalStateException("پہلے پرنٹر منسلک کریں")
-        if (!sdk.isConnected()) throw IllegalStateException("پرنٹر کا رابطہ ختم ہوگیا")
+        var currentPrinter = printer
+        if (currentPrinter == null || !isConnected()) {
+            if (!reconnectSaved(context)) throw IllegalStateException("پرنٹر کا رابطہ ختم ہوگیا، دوبارہ بلوٹوتھ سے منسلک کریں")
+            currentPrinter = printer
+        }
+        val sdk = currentPrinter ?: throw IllegalStateException("پرنٹر منسلک نہیں ہے")
         val dpi = 203f
         val widthDots = (label.width / 25.4f * dpi).toInt().coerceAtLeast(1)
         val heightDots = (label.height / 25.4f * dpi).toInt().coerceAtLeast(1)
