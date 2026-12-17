@@ -81,18 +81,18 @@ fun AiStickerScreen(onBack: () -> Unit) {
             text = productName.trim(),
             width = dimensions.first,
             height = dimensions.second,
-            fontSize = 28f,
+            fontSize = 16f,
             bold = true,
             colorIndex = 0,
-            textOffsetY = -0.30f,
+            textOffsetY = -0.38f,
             secondText = "M.R.P $mrp",
-            secondFontSize = 22f,
-            secondOffsetY = -0.12f,
+            secondFontSize = 13f,
+            secondOffsetY = -0.15f,
             barcodeValue = "123456789012",
-            barcodeScale = 1f,
+            barcodeScale = 0.75f,
             barcodeOffsetY = 0.12f,
             extraObjectsJson = DesignObject.encode(
-                listOf(DesignObject(type = "TEXT", text = dateAndCost.toList().joinToString(" "), fontSize = 15f, bold = true, fontFamily = "Wide", offsetY = 0.38f))
+                listOf(DesignObject(type = "TEXT", text = dateAndCost.toList().joinToString(" "), fontSize = 9f, bold = true, fontFamily = "Wide", offsetY = 0.42f))
             )
         )
     }
@@ -256,8 +256,8 @@ private fun renderAiStickerImage(label: SavedLabel): Bitmap {
     while (mrpPaint.measureText(label.secondText.orEmpty()) > w * 0.90f && mrpPaint.textSize > 7f) mrpPaint.textSize -= 1f
     canvas.drawText(label.secondText.orEmpty(), w / 2f, h * 0.34f - mrpPaint.ascent() / 2f, mrpPaint)
     label.barcodeValue?.takeIf { it.isNotBlank() }?.let { value ->
-        val bw = (w * 0.88f).toInt().coerceAtLeast(40)
-        val bh = (h * 0.30f).toInt().coerceAtLeast(25)
+        val bw = (w * 0.82f).toInt().coerceAtLeast(40)
+        val bh = (h * 0.23f).toInt().coerceAtLeast(20)
         val matrix = MultiFormatWriter().encode(value, BarcodeFormat.CODE_128, bw, bh, hashMapOf(EncodeHintType.MARGIN to 1))
         val code = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
         for (x in 0 until matrix.width) for (y in 0 until matrix.height) code.setPixel(x, y, if (matrix[x,y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
