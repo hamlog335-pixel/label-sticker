@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bluetooth
@@ -52,7 +53,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.EncodeHintType
 
-// Version 78: independent object selection, direct dragging, corner resizing and compact circular controls.
+// Version 79: tighter action controls, zoomed canvas, dotted boundary and selected-object z-order.
 private data class LabelSize(val title: String, val width: Int, val height: Int)
 
 @Composable
@@ -167,6 +168,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 val previewWidth = minOf(maxWidth, (width * (160f / 25.4f)).dp)
                                 Box(Modifier.width(previewWidth).aspectRatio(safeRatio).background(Color.White, RoundedCornerShape(6.dp)).then(if (frameStyle > 0) Modifier.border(if (frameStyle == 3) 3.dp else 1.dp, Color.Black, RoundedCornerShape(4.dp)) else Modifier), contentAlignment = Alignment.Center) {
+                                    StickerGrid(width, height, Modifier.fillMaxSize())
                                 if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "Label image", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "IMAGE"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "IMAGE"; selectedExtraId = null }) { change, drag -> change.consume(); imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "IMAGE") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
                                 Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT"; selectedExtraId = null }, onDoubleTap = { selectedObject = "TEXT"; selectedExtraId = null; showTextEditor = true }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "TEXT"; selectedExtraId = null }) { change, drag -> change.consume(); textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "TEXT") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
                                 if (secondLabelText.isNotBlank()) {
@@ -448,6 +450,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         ,
                     contentAlignment = Alignment.Center
                 ) {
+                    StickerGrid(width, height, Modifier.fillMaxSize())
                     if (labelImage != null) {
                         Image(
                             labelImage!!.asImageBitmap(),
@@ -544,13 +547,15 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     } }, valueRange = if (selectedObject == "IMAGE") 1f..4f else if (selectedObject == "EXTRA_IMAGE") 0.2f..4f else if (selectedObject.startsWith("TEXT")) 0.45f..2.7f else 0.3f..4f, modifier = Modifier.weight(1f))
                     Text("${(scaleValue * 100).toInt()}%", fontSize = 11.sp, modifier = Modifier.width(38.dp), textAlign = TextAlign.End)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     DesignerActionButton("Left", Icons.Default.ArrowBack) { moveSelected(-0.04f, 0f) }
                     DesignerActionButton("Right", Icons.Default.ArrowForward) { moveSelected(0.04f, 0f) }
                     DesignerActionButton("Up", Icons.Default.ArrowUpward) { moveSelected(0f, -0.04f) }
                     DesignerActionButton("Down", Icons.Default.ArrowDownward) { moveSelected(0f, 0.04f) }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     DesignerActionButton("Duplicate", Icons.Default.ContentCopy) {
                         val item = extraObjects.firstOrNull { it.id == selectedExtraId }
                         if (item != null) {
@@ -614,12 +619,33 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
 
 
 @Composable
+private fun StickerGrid(widthMm: Int, heightMm: Int, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        if (widthMm <= 0 || heightMm <= 0) return@Canvas
+        val gridColor = Color(0xFFECE5DE)
+        val stroke = 0.6.dp.toPx()
+        val stepX = size.width * 5f / widthMm
+        val stepY = size.height * 5f / heightMm
+        var x = stepX
+        while (x < size.width) {
+            drawLine(gridColor, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), stroke)
+            x += stepX
+        }
+        var y = stepY
+        while (y < size.height) {
+            drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), stroke)
+            y += stepY
+        }
+    }
+}
+
+@Composable
 private fun DesignerActionButton(title: String, icon: ImageVector, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .width(66.dp)
-            .height(42.dp)
+            .width(40.dp)
+            .height(40.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(Color(0xFFF1EDFF))
             .border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(10.dp))
