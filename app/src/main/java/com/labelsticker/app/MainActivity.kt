@@ -253,67 +253,137 @@ fun QuickCard(
 fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("label_sticker_designs", 0) }
-    val options = listOf("30 × 19 ملی میٹر" to (30 to 19), "28 × 38 ملی میٹر" to (28 to 38), "50 × 50 ملی میٹر" to (50 to 50))
-    var selected by remember {
-        mutableIntStateOf(options.indexOfFirst {
-            it.second.first == prefs.getInt("default_width", 30) && it.second.second == prefs.getInt("default_height", 19)
-        }.coerceAtLeast(0))
+    var width by remember { mutableStateOf(prefs.getInt("default_width", 30).toString()) }
+    var height by remember { mutableStateOf(prefs.getInt("default_height", 19).toString()) }
+    var direction by remember { mutableStateOf(prefs.getString("print_direction", "Top to bottom") ?: "Top to bottom") }
+    var copies by remember { mutableStateOf(prefs.getInt("print_copies", 1).toString()) }
+    var sets by remember { mutableStateOf(prefs.getInt("print_sets", 1).toString()) }
+    var speed by remember { mutableStateOf(prefs.getString("print_speed", "4.0") ?: "4.0") }
+    var density by remember { mutableStateOf(prefs.getInt("print_density", 14).toString()) }
+    var sensor by remember { mutableStateOf(prefs.getString("sensor_type", "Direct Thermal") ?: "Direct Thermal") }
+    var media by remember { mutableStateOf(prefs.getString("media_type", "GAP") ?: "GAP") }
+    var margin by remember { mutableStateOf(prefs.getString("print_margin", "0:0") ?: "0:0") }
+    var printerOffset by remember { mutableStateOf(prefs.getString("printer_offset", "1") ?: "1") }
+    var tearOffset by remember { mutableStateOf(prefs.getString("tear_offset", "1") ?: "1") }
+    var autoCounting by remember { mutableStateOf(prefs.getInt("auto_counting", 1).toString()) }
+    var cutting by remember { mutableStateOf(prefs.getString("cutting_option", "Tear off") ?: "Tear off") }
+    var keepConnection by remember { mutableStateOf(prefs.getString("connection_option", "Enable keep connection") ?: "Enable keep connection") }
+    var saved by remember { mutableStateOf(false) }
+
+    fun persist() {
+        prefs.edit()
+            .putInt("default_width", width.toIntOrNull() ?: 30)
+            .putInt("default_height", height.toIntOrNull() ?: 19)
+            .putString("print_direction", direction)
+            .putInt("print_copies", copies.toIntOrNull() ?: 1)
+            .putInt("print_sets", sets.toIntOrNull() ?: 1)
+            .putString("print_speed", speed)
+            .putInt("print_density", density.toIntOrNull() ?: 14)
+            .putString("sensor_type", sensor)
+            .putString("media_type", media)
+            .putString("print_margin", margin)
+            .putString("printer_offset", printerOffset)
+            .putString("tear_offset", tearOffset)
+            .putInt("auto_counting", autoCounting.toIntOrNull() ?: 1)
+            .putString("cutting_option", cutting)
+            .putString("connection_option", keepConnection)
+            .apply()
+        saved = true
     }
+
     Column(
         Modifier.fillMaxSize().background(PageColor).verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("واپس") }
-            Text("سیٹنگز", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Printer settings", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
 
-        Text("کنکشن", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Card(
-            onClick = onBluetoothClick,
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
-        ) {
+        SettingsSectionTitle("Bluetooth")
+        Card(onClick = onBluetoothClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("بلوٹوتھ پرنٹر", fontWeight = FontWeight.Bold)
-                    Text(
-                        BixolonPrinterManager.connectedName?.let { "منسلک: $it" } ?: "پرنٹر تلاش کریں یا منسلک کریں",
-                        color = Color.Gray,
-                        fontSize = 13.sp
-                    )
+                    Text("Bluetooth printer", fontWeight = FontWeight.Bold)
+                    Text(BixolonPrinterManager.connectedName?.let { "Connected: $it" } ?: "Printer is not connected.", color = Color.Gray, fontSize = 13.sp)
                 }
-                Text("کھولیں", color = Blue)
+                Text("Open", color = Blue)
             }
         }
 
-        Divider()
-        Text("نئے لیبل کا ڈیفالٹ سائز", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Text("یہ سائز ہر نئے ڈیزائن میں پہلے سے منتخب ہوگا۔")
-        options.forEachIndexed { index, option ->
-            Card(
-                onClick = { selected = index },
-                colors = CardDefaults.cardColors(containerColor = if (selected == index) LightBlue else Color.White)
-            ) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = selected == index, onClick = { selected = index })
-                    Spacer(Modifier.width(8.dp))
-                    Text(option.first, fontWeight = FontWeight.Medium)
+        SettingsSectionTitle("Label settings")
+        SettingsValueRow("size width (mm)", width, { width = it.filter(Char::isDigit).take(3) }, "30")
+        SettingsValueRow("size height (mm)", height, { height = it.filter(Char::isDigit).take(3) }, "19")
+        SettingsChoiceRow("direction", direction, listOf("Top to bottom", "Bottom to top", "Left to right", "Right to left")) { direction = it }
+
+        SettingsSectionTitle("Print options")
+        SettingsValueRow("copies", copies, { copies = it.filter(Char::isDigit).take(3) }, "1")
+        SettingsValueRow("sets", sets, { sets = it.filter(Char::isDigit).take(3) }, "1")
+        SettingsChoiceRow("speed (ips)", speed, listOf("2.0", "3.0", "4.0", "5.0", "6.0")) { speed = it }
+        SettingsValueRow("printing density", density, { density = it.filter(Char::isDigit).take(2) }, "14")
+
+        SettingsSectionTitle("Advanced printing options")
+        SettingsChoiceRow("Sensor Type", sensor, listOf("Direct Thermal", "Thermal Transfer")) { sensor = it }
+        SettingsChoiceRow("Media Type", media, listOf("GAP", "Black Mark", "Continuous")) { media = it }
+        SettingsValueRow("Margin (left:right)", margin, { margin = it.filter { ch -> ch.isDigit() || ch == ':' }.take(9) }, "0:0")
+        SettingsValueRow("Printer offset", printerOffset, { printerOffset = it.filter { ch -> ch.isDigit() || ch == '-' }.take(5) }, "1")
+        SettingsValueRow("Tear-off/cutter offset", tearOffset, { tearOffset = it.filter { ch -> ch.isDigit() || ch == '-' }.take(5) }, "1")
+        SettingsValueRow("Auto Counting", autoCounting, { autoCounting = it.filter(Char::isDigit).take(3) }, "1")
+        SettingsChoiceRow("cutting option", cutting, listOf("Tear off", "Cut", "None")) { cutting = it }
+        SettingsChoiceRow("Connection option", keepConnection, listOf("Enable keep connection", "Disable keep connection")) { keepConnection = it }
+
+        Button(onClick = {
+            val valid = (width.toIntOrNull() ?: 0) in 1..200 &&
+                (height.toIntOrNull() ?: 0) in 1..200 &&
+                (copies.toIntOrNull() ?: 0) in 1..999 &&
+                (sets.toIntOrNull() ?: 0) in 1..999 &&
+                (density.toIntOrNull() ?: 0) in 1..20 &&
+                (autoCounting.toIntOrNull() ?: 0) in 0..999 &&
+                (margin.count { it == ':' } == 1)
+            if (valid) {
+                persist()
+                Toast.makeText(context, "Printer settings saved", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "Please check the entered values", Toast.LENGTH_SHORT).show()
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Save settings") }
+        if (saved) Text("Settings saved on this device", color = Color(0xFF15803D), fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun SettingsSectionTitle(title: String) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF555555)), shape = RoundedCornerShape(2.dp)) {
+        Text(title, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun SettingsValueRow(title: String, value: String, onValueChange: (String) -> Unit, placeholder: String) {
+    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, modifier = Modifier.weight(1f), color = Color(0xFF555555), fontSize = 15.sp)
+        OutlinedTextField(value = value, onValueChange = onValueChange, modifier = Modifier.width(132.dp), singleLine = true, placeholder = { Text(placeholder) })
+    }
+}
+
+@Composable
+private fun SettingsChoiceRow(title: String, value: String, options: List<String>, onSelected: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        Row(
+            Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, modifier = Modifier.weight(1f), color = Color(0xFF555555), fontSize = 15.sp)
+            TextButton(onClick = { expanded = true }) { Text(value, color = Color(0xFF555555)) }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { option ->
+                    DropdownMenuItem(text = { Text(option) }, onClick = { onSelected(option); expanded = false })
                 }
             }
         }
-        Button(
-            onClick = {
-                val size = options[selected].second
-                prefs.edit().putInt("default_width", size.first).putInt("default_height", size.second).apply()
-                Toast.makeText(context, "ڈیفالٹ سائز محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("سیٹنگ محفوظ کریں") }
-
-        Divider()
-        Text("لیبل اسٹیکر ایپ", color = Color.Gray, fontSize = 12.sp)
+        Divider(color = Color(0xFFE0E0E0))
     }
 }
