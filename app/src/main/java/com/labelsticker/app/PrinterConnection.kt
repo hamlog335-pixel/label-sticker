@@ -9,6 +9,11 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -242,9 +247,9 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                 LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
                     items(devices) { device ->
                         val name = try { device.name ?: "نامعلوم پرنٹر" } catch (_: SecurityException) { "پرنٹر" }
-                        TextButton(
+                        Card(
                             onClick = {
-                                if (loading) return@TextButton
+                                if (loading) return@Card
                                 loading = true
                                 Thread {
                                     try {
@@ -262,11 +267,18 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                                     }
                                 }.start()
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
                         ) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text(name)
-                                Text(device.address, style = MaterialTheme.typography.bodySmall)
+                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color(0xFF1765E8), modifier = Modifier.size(28.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                                    Text(device.address, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                }
+                                Text("Connect", color = Color(0xFF1765E8))
                             }
                         }
                     }
