@@ -8,6 +8,10 @@ on:
       - feature/ten-sticker-updates
   workflow_dispatch:
 
+concurrency:
+  group: label-sticker-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build APK
