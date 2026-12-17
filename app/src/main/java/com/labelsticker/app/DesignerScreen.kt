@@ -245,7 +245,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             val result = BixolonPrinterManager.printLabel(context, currentLabel, copies)
                             context.mainExecutor.execute { printing = false; showPrintPreview = false; Toast.makeText(context, result, Toast.LENGTH_LONG).show() }
                         } catch (e: Exception) {
-                            context.mainExecutor.execute { printing = false; Toast.makeText(context, e.message ?: "Printing failed", Toast.LENGTH_LONG).show() }
+                            val detail = e.message.orEmpty()
+                            val message = if (e is SecurityException || detail.contains("bluetooth", ignoreCase = true) || detail.contains("printer", ignoreCase = true)) {
+                                "Bluetooth printer not found. Please check your printer and try again."
+                            } else detail.ifBlank { "Printing failed" }
+                            context.mainExecutor.execute { printing = false; Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
                         }
                     }.start()
                 }, modifier = Modifier.fillMaxWidth(0.88f).height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF239ED0)), shape = RoundedCornerShape(16.dp)) { Text(if (printing) "Printing..." else "Print", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
