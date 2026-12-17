@@ -1,15 +1,14 @@
 package com.labelsticker.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,39 +17,116 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+
+private val StickersBlue = Color(0xFF239ED0)
+private val StickersPaleBlue = Color(0xFFE8F7FC)
 
 @Composable
 fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
     val context = LocalContext.current
     var labels by remember { mutableStateOf(LabelStorage.all(context)) }
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).padding(16.dp)) {
+
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFF5FAFC)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color(0xFF239ED0)) }
-            Text("Saved Designs", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+            IconButton(onClick = onBack) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = StickersBlue)
+            }
+            Text(
+                "My Stickers",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF17233D)
+            )
         }
-        Spacer(Modifier.height(12.dp))
+
         if (labels.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.FolderOpen, null, tint = Color(0xFF1765E8), modifier = Modifier.size(48.dp))
-                    Text("No saved designs yet", fontWeight = FontWeight.Bold)
-                    Text("Create and save a new label", color = Color.Gray, fontSize = 13.sp)
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = StickersPaleBlue)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.FolderOpen, contentDescription = null, tint = StickersBlue, modifier = Modifier.size(38.dp))
+                    Text("No saved stickers yet", fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+                    Text("Create and save a new sticker", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                 }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 items(labels, key = { it.id }) { label ->
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).clickable { onEdit(label) }) {
-                                Text(label.text.ifBlank { "Untitled label" }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text("${label.width} × ${label.height} mm", color = Color.Gray, fontSize = 12.sp)
+                    Card(
+                        onClick = { onEdit(label) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Box(
+                                Modifier.fillMaxWidth().aspectRatio(1.45f)
+                                    .background(StickersPaleBlue, RoundedCornerShape(12.dp))
+                                    .padding(9.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth(0.88f).fillMaxHeight(0.72f)
+                                        .background(Color.White, RoundedCornerShape(5.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        label.text.ifBlank { "Untitled label" },
+                                        color = Color(0xFF17233D),
+                                        fontWeight = if (label.bold) FontWeight.Bold else FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 3,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
                             }
-                            IconButton(onClick = { onEdit(label) }) { Icon(Icons.Default.Edit, "Edit", tint = Color(0xFF1765E8)) }
-                            IconButton(onClick = { LabelStorage.delete(context, label.id); labels = LabelStorage.all(context) }) {
-                                Icon(Icons.Default.Delete, "Delete", tint = Color(0xFFB42318))
+                            Text(
+                                label.text.ifBlank { "Untitled label" },
+                                color = Color(0xFF17233D),
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center
+                            )
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    "${label.width} × ${label.height} mm",
+                                    color = StickersBlue,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                IconButton(
+                                    onClick = {
+                                        LabelStorage.delete(context, label.id)
+                                        labels = LabelStorage.all(context)
+                                    },
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFB42318), modifier = Modifier.size(18.dp))
+                                }
                             }
                         }
                     }
