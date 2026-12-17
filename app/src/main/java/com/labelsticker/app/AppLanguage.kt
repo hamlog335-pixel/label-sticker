@@ -14,6 +14,13 @@ fun uiText(value: String): String {
     if (value.startsWith("Size:")) return "سائز:" + value.removePrefix("Size:")
     if (value.startsWith("Zoom:")) return "زوم:" + value.removePrefix("Zoom:")
     if (value.startsWith("Printer connected:")) return "پرنٹر منسلک ہو گیا:" + value.removePrefix("Printer connected:")
+    if (value.startsWith("Printer rejected label width.")) return "پرنٹر نے لیبل کی چوڑائی قبول نہیں کی۔" + value.removePrefix("Printer rejected label width.")
+    if (value.startsWith("Printer rejected label length.")) return "پرنٹر نے لیبل کی لمبائی قبول نہیں کی۔" + value.removePrefix("Printer rejected label length.")
+    if (value.startsWith("Could not prepare label.")) return "لیبل تیار نہیں ہو سکا۔" + value.removePrefix("Could not prepare label.")
+    if (value.startsWith("Print command failed.")) return "پرنٹ کمانڈ ناکام ہو گئی۔" + value.removePrefix("Print command failed.")
+    if (value.startsWith("Could not generate QR code or barcode:")) return "کیو آر کوڈ یا بارکوڈ نہیں بن سکا:" + value.removePrefix("Could not generate QR code or barcode:")
+    if (value.startsWith("Could not open gallery image:")) return "گیلری کی تصویر نہیں کھل سکی:" + value.removePrefix("Could not open gallery image:")
+    if (value.startsWith("Could not open inserted image:")) return "شامل کی گئی تصویر نہیں کھل سکی:" + value.removePrefix("Could not open inserted image:")
     return value
 }
 
@@ -185,18 +192,11 @@ private val urduTranslations = mapOf(
     "Size: $width × $height mm" to "سائز: $width × $height ملی میٹر",
     "Sans" to "سادہ",
     "QR" to "کیو آر",
-,
     "PRICE" to "قیمت",
-,
     "SALE" to "سیل",
-,
     "THANK YOU" to "شکریہ",
-,
     "FRAGILE" to "نازک",
-,
     "Handle with care" to "احتیاط سے سنبھالیں",
-,
     "Serif" to "سیرف",
-,
     "Mono" to "مونو"
 )
