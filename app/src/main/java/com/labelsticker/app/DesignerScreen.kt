@@ -92,6 +92,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var showSizeEditor by remember { mutableStateOf(false) }
     var showSizeOptions by remember { mutableStateOf(false) }
     var showCodeEditor by remember { mutableStateOf(false) }
+    var showFrameMenu by remember { mutableStateOf(false) }
+    var frameStyle by remember(initialLabel) { mutableIntStateOf(initialLabel?.frameStyle ?: 0) }
     var selectedObject by remember { mutableStateOf("TEXT") }
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
@@ -111,7 +113,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     }
     val qrBitmap = remember(qrValue) { makeCodeBitmap(qrValue, true) }
     val barcodeBitmap = remember(barcodeValue) { makeCodeBitmap(barcodeValue, false) }
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, null, null, secondLabelText, secondFontSize, secondBold, secondOffsetX, secondOffsetY, qrValue.takeIf { it.isNotBlank() }, qrScale, qrOffsetX, qrOffsetY, barcodeValue.takeIf { it.isNotBlank() }, barcodeScale, barcodeOffsetX, barcodeOffsetY)
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, null, null, secondLabelText, secondFontSize, secondBold, secondOffsetX, secondOffsetY, qrValue.takeIf { it.isNotBlank() }, qrScale, qrOffsetX, qrOffsetY, barcodeValue.takeIf { it.isNotBlank() }, barcodeScale, barcodeOffsetX, barcodeOffsetY, frameStyle)
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -185,7 +187,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             title = { Text("Insert Object") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Text", "Image", "Barcode", "QR Code", "Sign", "Date").forEach { item ->
+                    listOf("Text", "Image", "Barcode", "QR Code", "Sign", "Date", "Frame").forEach { item ->
                         Card(
                             onClick = {
                                 showInsertMenu = false
@@ -196,6 +198,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                     "QR Code" -> { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
                                     "Sign" -> { labelText = "✓"; selectedObject = "TEXT"; showTextEditor = true }
                                     "Date" -> { secondLabelText = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date()); selectedObject = "TEXT2" }
+                                    "Frame" -> { showFrameMenu = true }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -203,7 +206,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             colors = CardDefaults.cardColors(containerColor = Color(0xFFF4F1FF))
                         ) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.Check; "Date" -> Icons.Default.Check; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF5525D5), modifier = Modifier.size(26.dp))
+                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.Check; "Date" -> Icons.Default.Check; "Frame" -> Icons.Default.Check; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF5525D5), modifier = Modifier.size(26.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Text(item, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                 Text("›", color = Color(0xFF5525D5), fontSize = 22.sp)
@@ -295,6 +298,21 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 }
             },
             confirmButton = { TextButton(onClick = { showImageEditor = false }) { Text("Done") } }
+        )
+    }
+
+    if (showFrameMenu) {
+        AlertDialog(
+            onDismissRequest = { showFrameMenu = false },
+            title = { Text("Choose Frame") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("No Frame", "Simple", "Double Line", "Bold", "Dashed", "Dotted", "Corner Style").forEachIndexed { index, name ->
+                        OutlinedButton(onClick = { frameStyle = index; showFrameMenu = false }, modifier = Modifier.fillMaxWidth()) { Text(name) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFrameMenu = false }) { Text("Close") } }
         )
     }
 
