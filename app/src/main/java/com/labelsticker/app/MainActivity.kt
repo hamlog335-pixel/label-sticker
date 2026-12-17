@@ -95,7 +95,7 @@ fun LabelStickerApp() {
                 onConnected = { name ->
                     printerName = name
                     showPrinterDialog = false
-                    Toast.makeText(context, "پرنٹر منسلک ہوگیا: $name", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Printer connected: $name", Toast.LENGTH_SHORT).show()
                 }
             )
         }
@@ -211,7 +211,7 @@ fun LabelStickerApp() {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Printer Status", fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
                                 Text(
-                                    printerName?.let { "منسلک: $it" } ?: "پرنٹر منسلک نہیں",
+                                    printerName?.let { "Connected: $it" } ?: "Printer not connected",
                                     fontSize = 13.sp,
                                     color = Color.Gray
                                 )
