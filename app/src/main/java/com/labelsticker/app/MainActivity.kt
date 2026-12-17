@@ -1,6 +1,7 @@
 package com.labelsticker.app
 
 import android.os.Bundle
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -67,6 +68,7 @@ fun LabelStickerApp() {
     var showDefaults by remember { mutableStateOf(false) }
     var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
     var showPrinterDialog by remember { mutableStateOf(false) }
+    var showExitConfirm by remember { mutableStateOf(false) }
     var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
 
     LaunchedEffect(Unit) {
@@ -77,7 +79,7 @@ fun LabelStickerApp() {
         }.start()
     }
 
-    BackHandler(enabled = showDesigner || showSaved || showRecent || showSettings || showDefaults) {
+    BackHandler(enabled = true) {
         if (showDesigner) {
             showDesigner = false
             editingLabel = null
@@ -89,12 +91,32 @@ fun LabelStickerApp() {
             showSettings = false
         } else if (showDefaults) {
             showDefaults = false
+        } else if (showExitConfirm) {
+            showExitConfirm = false
+        } else {
+            showExitConfirm = true
         }
     }
 
     MaterialTheme(
         colorScheme = lightColorScheme(primary = Blue, background = PageColor, surface = Color.White)
     ) {
+        if (showExitConfirm) {
+            AlertDialog(
+                onDismissRequest = { showExitConfirm = false },
+                title = { Text("Exit app?") },
+                text = { Text("Do you want to exit the app?") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showExitConfirm = false
+                        (context as? Activity)?.finish()
+                    }) { Text("Exit", color = Blue) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showExitConfirm = false }) { Text("Cancel") }
+                }
+            )
+        }
         if (showPrinterDialog) {
             PrinterConnectionDialog(
                 onDismiss = { showPrinterDialog = false },
