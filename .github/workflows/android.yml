@@ -1,5 +1,5 @@
 
-name: Label Sticker Android Build
+name: Label Sticker Android Build # v79 compile retry
 
 on:
   push:
