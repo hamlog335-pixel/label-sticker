@@ -452,12 +452,12 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 Text("  ▾")
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            DesignerToolButton("Gallery", Icons.Default.Image, Modifier.weight(1f)) { addingExtraImage = true; galleryLauncher.launch(arrayOf("image/*")) }
-            DesignerToolButton("QR Code", Icons.Default.Check, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            DesignerToolButton("Image", Icons.Default.Image, Modifier.weight(1f)) { addingExtraImage = true; galleryLauncher.launch(arrayOf("image/*")) }
+            DesignerToolButton("QR", Icons.Default.Check, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
             DesignerToolButton("Barcode", Icons.Default.Print, Modifier.weight(1f)) { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
             DesignerToolButton("Text", Icons.Default.Add, Modifier.weight(1f)) { val item = DesignObject(type = "TEXT"); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
-            DesignerToolButton("Add", Icons.Default.Add, Modifier.weight(1f)) { showInsertMenu = true }
+            DesignerToolButton("More", Icons.Default.Add, Modifier.weight(1f)) { showInsertMenu = true }
         }
 
         Box(
@@ -577,35 +577,35 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     } }, valueRange = if (selectedObject == "IMAGE") 1f..4f else if (selectedObject == "EXTRA_IMAGE") 0.2f..4f else if (selectedObject.startsWith("TEXT")) 0.45f..2.7f else 0.3f..4f, modifier = Modifier.weight(1f))
                     Text("${(scaleValue * 100).toInt()}%", fontSize = 11.sp, modifier = Modifier.width(38.dp), textAlign = TextAlign.End)
                 }
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    DesignerActionButton("Left", Icons.Default.ArrowBack) { moveSelected(-0.04f, 0f) }
-                    DesignerActionButton("Right", Icons.Default.ArrowForward) { moveSelected(0.04f, 0f) }
-                    DesignerActionButton("Up", Icons.Default.ArrowUpward) { moveSelected(0f, -0.04f) }
-                    DesignerActionButton("Down", Icons.Default.ArrowDownward) { moveSelected(0f, 0.04f) }
-                    DesignerActionButton("Duplicate", Icons.Default.ContentCopy) {
-                        val item = extraObjects.firstOrNull { it.id == selectedExtraId }
-                        if (item != null) {
-                            val copy = item.copy(id = java.util.UUID.randomUUID().toString(), offsetX = (item.offsetX + 0.05f).coerceIn(-1f, 1f), offsetY = (item.offsetY + 0.05f).coerceIn(-1f, 1f))
-                            extraObjects = extraObjects + copy; selectedExtraId = copy.id
-                        } else when (selectedObject) {
-                            "TEXT" -> { val copy = DesignObject(type = "TEXT", text = labelText, fontSize = fontSize, bold = bold, offsetX = (textOffsetX + 0.05f).coerceIn(-1f,1f), offsetY = (textOffsetY + 0.05f).coerceIn(-1f,1f)); extraObjects = extraObjects + copy; selectedExtraId = copy.id; selectedObject = "EXTRA_TEXT" }
-                            "TEXT2" -> { val copy = DesignObject(type = "TEXT", text = secondLabelText, fontSize = secondFontSize, bold = secondBold, offsetX = (secondOffsetX + 0.05f).coerceIn(-1f,1f), offsetY = (secondOffsetY + 0.05f).coerceIn(-1f,1f)); extraObjects = extraObjects + copy; selectedExtraId = copy.id; selectedObject = "EXTRA_TEXT" }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        DesignerActionButton("Left", Icons.Default.ArrowBack, Modifier.weight(1f)) { moveSelected(-0.04f, 0f) }
+                        DesignerActionButton("Right", Icons.Default.ArrowForward, Modifier.weight(1f)) { moveSelected(0.04f, 0f) }
+                        DesignerActionButton("Up", Icons.Default.ArrowUpward, Modifier.weight(1f)) { moveSelected(0f, -0.04f) }
+                        DesignerActionButton("Down", Icons.Default.ArrowDownward, Modifier.weight(1f)) { moveSelected(0f, 0.04f) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        DesignerActionButton("Copy", Icons.Default.ContentCopy, Modifier.weight(1f)) {
+                            val item = extraObjects.firstOrNull { it.id == selectedExtraId }
+                            if (item != null) {
+                                val copy = item.copy(id = java.util.UUID.randomUUID().toString(), offsetX = (item.offsetX + 0.05f).coerceIn(-1f, 1f), offsetY = (item.offsetY + 0.05f).coerceIn(-1f, 1f))
+                                extraObjects = extraObjects + copy; selectedExtraId = copy.id
+                            } else when (selectedObject) {
+                                "TEXT" -> { val copy = DesignObject(type = "TEXT", text = labelText, fontSize = fontSize, bold = bold, offsetX = (textOffsetX + 0.05f).coerceIn(-1f,1f), offsetY = (textOffsetY + 0.05f).coerceIn(-1f,1f)); extraObjects = extraObjects + copy; selectedExtraId = copy.id; selectedObject = "EXTRA_TEXT" }
+                                "TEXT2" -> { val copy = DesignObject(type = "TEXT", text = secondLabelText, fontSize = secondFontSize, bold = secondBold, offsetX = (secondOffsetX + 0.05f).coerceIn(-1f,1f), offsetY = (secondOffsetY + 0.05f).coerceIn(-1f,1f)); extraObjects = extraObjects + copy; selectedExtraId = copy.id; selectedObject = "EXTRA_TEXT" }
+                            }
                         }
-                    }
-                    DesignerActionButton("Clear", Icons.Default.ClearAll) { showClearConfirm = true }
-                    DesignerActionButton("Edit", Icons.Default.Edit) {
-                        if (selectedObject == "EXTRA_TEXT" || selectedObject == "TEXT" || selectedObject == "TEXT2") showTextEditor = true
-                        else if (selectedObject == "EXTRA_IMAGE" || selectedObject == "IMAGE") showImageEditor = true
-                        else if (selectedObject == "QR" || selectedObject == "BARCODE") { codeType = selectedObject; codeValue = if (selectedObject == "QR") qrValue else barcodeValue; showCodeEditor = true }
-                    }
-                    DesignerActionButton("Delete", Icons.Default.Delete) {
-                        val id = selectedExtraId
-                        if (id != null) { extraObjects = extraObjects.filterNot { it.id == id }; selectedExtraId = null; selectedObject = "TEXT" }
-                        else when (selectedObject) { "TEXT" -> labelText = ""; "TEXT2" -> secondLabelText = ""; "IMAGE" -> { imageUri = null; imageScale = 1f }; "QR" -> qrValue = ""; "BARCODE" -> barcodeValue = "" }
+                        DesignerActionButton("Clear", Icons.Default.ClearAll, Modifier.weight(1f)) { showClearConfirm = true }
+                        DesignerActionButton("Edit", Icons.Default.Edit, Modifier.weight(1f)) {
+                            if (selectedObject == "EXTRA_TEXT" || selectedObject == "TEXT" || selectedObject == "TEXT2") showTextEditor = true
+                            else if (selectedObject == "EXTRA_IMAGE" || selectedObject == "IMAGE") showImageEditor = true
+                            else if (selectedObject == "QR" || selectedObject == "BARCODE") { codeType = selectedObject; codeValue = if (selectedObject == "QR") qrValue else barcodeValue; showCodeEditor = true }
+                        }
+                        DesignerActionButton("Delete", Icons.Default.Delete, Modifier.weight(1f)) {
+                            val id = selectedExtraId
+                            if (id != null) { extraObjects = extraObjects.filterNot { it.id == id }; selectedExtraId = null; selectedObject = "TEXT" }
+                            else when (selectedObject) { "TEXT" -> labelText = ""; "TEXT2" -> secondLabelText = ""; "IMAGE" -> { imageUri = null; imageScale = 1f }; "QR" -> qrValue = ""; "BARCODE" -> barcodeValue = "" }
+                        }
                     }
                 }
             }
@@ -681,17 +681,20 @@ private fun StickerGrid(widthMm: Int, heightMm: Int, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun DesignerActionButton(title: String, icon: ImageVector, onClick: () -> Unit) {
-    IconButton(
+private fun DesignerActionButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(
         onClick = onClick,
-        modifier = Modifier
-            .width(40.dp)
-            .height(40.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFFF1EDFF))
-            .border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(10.dp))
+        modifier = modifier.height(40.dp),
+        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 2.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF4B3324)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE3D4C5))
     ) {
-        Icon(icon, contentDescription = title, tint = Color(0xFF5525D5), modifier = Modifier.size(21.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = title, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(title, fontSize = 10.sp, maxLines = 1)
+        }
     }
 }
 
@@ -699,14 +702,16 @@ private fun DesignerActionButton(title: String, icon: ImageVector, onClick: () -
 private fun DesignerToolButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(68.dp),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp)
+        modifier = modifier.height(54.dp),
+        contentPadding = PaddingValues(horizontal = 1.dp, vertical = 3.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF4B3324)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE3D4C5))
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Icon(icon, contentDescription = title, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(3.dp))
-            Text(title, fontSize = 10.sp, maxLines = 1)
+            Icon(icon, contentDescription = title, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.height(2.dp))
+            Text(title, fontSize = 9.sp, maxLines = 1)
         }
     }
 }
