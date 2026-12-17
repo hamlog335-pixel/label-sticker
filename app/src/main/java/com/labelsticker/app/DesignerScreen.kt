@@ -55,6 +55,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var customWidth by remember(initialLabel) { mutableStateOf(initialLabel?.width?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30).toString()) }
     var customHeight by remember(initialLabel) { mutableStateOf(initialLabel?.height?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19).toString()) }
     var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
+    var secondLabelText by remember(initialLabel) { mutableStateOf(initialLabel?.secondText ?: "") }
+    var secondFontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondFontSize ?: 22f) }
+    var secondBold by remember(initialLabel) { mutableStateOf(initialLabel?.secondBold ?: true) }
+    var secondOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondOffsetX ?: 0f) }
+    var secondOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondOffsetY ?: 0f) }
     var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
     var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
     var imageUri by remember(initialLabel) { mutableStateOf(initialLabel?.imageUri) }
@@ -94,7 +99,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             }
         } catch (_: Exception) { null }
     }
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, codeType, codeValue.takeIf { codeType != null && it.isNotBlank() })
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, codeType, codeValue.takeIf { codeType != null && it.isNotBlank() }, secondLabelText, secondFontSize, secondBold, secondOffsetX, secondOffsetY)
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -167,7 +172,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             onClick = {
                                 showInsertMenu = false
                                 when (item) {
-                                    "Text" -> { selectedObject = "TEXT"; showTextEditor = true }
+                                    "Text" -> { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
                                     "Image" -> { selectedObject = "IMAGE"; galleryLauncher.launch(arrayOf("image/*")) }
                                     "Barcode" -> { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
                                     "QR Code" -> { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
@@ -189,16 +194,22 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             title = { Text("Text Settings") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = labelText, onValueChange = { labelText = it }, label = { Text("Text") }, modifier = Modifier.fillMaxWidth())
-                    Text("Size: ${fontSize.toInt()}")
-                    Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 10f..60f)
+                    val editingSecond = selectedObject == "TEXT2"
+                    OutlinedTextField(
+                        value = if (editingSecond) secondLabelText else labelText,
+                        onValueChange = { if (editingSecond) secondLabelText = it else labelText = it },
+                        label = { Text(if (editingSecond) "Second text" else "First text") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("Size: ${(if (editingSecond) secondFontSize else fontSize).toInt()}")
+                    Slider(value = if (editingSecond) secondFontSize else fontSize, onValueChange = { if (editingSecond) secondFontSize = it else fontSize = it }, valueRange = 10f..60f)
                     Text("Move left / right")
-                    Slider(value = textOffsetX, onValueChange = { textOffsetX = it }, valueRange = -1f..1f)
+                    Slider(value = if (editingSecond) secondOffsetX else textOffsetX, onValueChange = { if (editingSecond) secondOffsetX = it else textOffsetX = it }, valueRange = -1f..1f)
                     Text("Move up / down")
-                    Slider(value = textOffsetY, onValueChange = { textOffsetY = it }, valueRange = -1f..1f)
+                    Slider(value = if (editingSecond) secondOffsetY else textOffsetY, onValueChange = { if (editingSecond) secondOffsetY = it else textOffsetY = it }, valueRange = -1f..1f)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Bold", modifier = Modifier.weight(1f))
-                        Switch(checked = bold, onCheckedChange = { bold = it })
+                        Switch(checked = if (editingSecond) secondBold else bold, onCheckedChange = { if (editingSecond) secondBold = it else bold = it })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Sans", "Serif", "Mono").forEach { family ->
@@ -389,6 +400,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                 if (selectedObject == "IMAGE" && imageUri != null) {
                                     imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
                                     imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
+                                } else if (selectedObject == "TEXT2") {
+                                    secondOffsetX = (secondOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
+                                    secondOffsetY = (secondOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
                                 } else if (selectedObject == "TEXT") {
                                     textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
                                     textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
@@ -401,6 +415,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                     imageScale = (imageScale * zoom).coerceIn(1f, 4f)
                                     imageOffsetX = (imageOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
                                     imageOffsetY = (imageOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
+                                } else if (selectedObject == "TEXT2") {
+                                    secondFontSize = (secondFontSize * zoom).coerceIn(10f, 60f)
+                                    secondOffsetX = (secondOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
+                                    secondOffsetY = (secondOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
                                 } else if (selectedObject == "TEXT") {
                                     fontSize = (fontSize * zoom).coerceIn(10f, 60f)
                                     textOffsetX = (textOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
@@ -434,6 +452,20 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             translationY = textOffsetY * size.height
                         }
                     )
+                    if (secondLabelText.isNotBlank()) {
+                        Text(
+                            secondLabelText,
+                            color = Color(0xFF17233D),
+                            fontSize = secondFontSize.sp,
+                            fontWeight = if (secondBold) FontWeight.Bold else FontWeight.Normal,
+                            fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif },
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(6.dp).graphicsLayer {
+                                translationX = secondOffsetX * size.width
+                                translationY = secondOffsetY * size.height
+                            }
+                        )
+                    }
                     if (generatedCodeBitmap != null) {
                         Image(
                             bitmap = generatedCodeBitmap.asImageBitmap(),
