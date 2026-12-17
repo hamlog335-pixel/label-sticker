@@ -102,6 +102,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: Exception) { }
             imageUri = uri.toString()
+            imageScale = 1f
+            imageOffsetX = 0f
+            imageOffsetY = 0f
+            selectedObject = "IMAGE"
+            showImageEditor = true
         }
     }
 
@@ -212,15 +217,42 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             title = { Text("Image Crop & Position") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Crop / Zoom: ${(imageScale * 100).toInt()}%")
+                    Text("اپنی مرضی کا حصہ منتخب کریں", fontWeight = FontWeight.SemiBold)
+                    if (labelImage != null) {
+                        Box(
+                            Modifier.fillMaxWidth().height(210.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFF1F1F1)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                bitmap = labelImage!!.asImageBitmap(),
+                                contentDescription = "تصویر کراپ کریں",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().graphicsLayer {
+                                    scaleX = imageScale
+                                    scaleY = imageScale
+                                    translationX = imageOffsetX * size.width
+                                    translationY = imageOffsetY * size.height
+                                }
+                            )
+                            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                                drawRect(
+                                    color = Color.White,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                                )
+                            }
+                        }
+                    }
+                    Text("زوم: ${(imageScale * 100).toInt()}%")
                     Slider(value = imageScale, onValueChange = { imageScale = it }, valueRange = 1f..4f)
-                    Text("Left / Right")
+                    Text("دائیں / بائیں")
                     Slider(value = imageOffsetX, onValueChange = { imageOffsetX = it }, valueRange = -1f..1f)
-                    Text("Up / Down")
+                    Text("اوپر / نیچے")
                     Slider(value = imageOffsetY, onValueChange = { imageOffsetY = it }, valueRange = -1f..1f)
-                    Text("You can also drag the image directly on the label.")
-                    TextButton(onClick = { imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f }) { Text("Reset Image") }
-                    TextButton(onClick = { imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f; showImageEditor = false }) { Text("Remove Image") }
+                    Text("Done دبانے سے منتخب حصہ اسٹیکر پر لگ جائے گا۔")
+                    TextButton(onClick = { imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f }) { Text("دوبارہ سیٹ کریں") }
+                    TextButton(onClick = { imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f; showImageEditor = false }) { Text("تصویر ہٹائیں") }
                 }
             },
             confirmButton = { TextButton(onClick = { showImageEditor = false }) { Text("Done") } }
@@ -295,20 +327,56 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             IconButton(onClick = { showInsertMenu = true }) { Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White) }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedButton(onClick = { showSizeOptions = true }, modifier = Modifier.weight(1f)) {
-                Text("$width × $height mm", fontWeight = FontWeight.Bold)
+            OutlinedButton(onClick = { showSizeOptions = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("سائز: $width × $height mm", fontWeight = FontWeight.Bold)
                 Text("  ▾")
             }
-            FloatingActionButton(
-                onClick = { showInsertMenu = true },
-                modifier = Modifier.size(54.dp),
-                containerColor = Color(0xFF6A35DF),
-                contentColor = Color.White
-            ) { Icon(Icons.Default.Add, contentDescription = "Add text or image") }
+        }
+        @androidx.compose.runtime.Composable
+        fun ToolButton(title: String, onClick: () -> Unit) {
+            OutlinedButton(
+                onClick = onClick,
+                modifier = Modifier.weight(1f).height(54.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) { Text(title, fontSize = 11.sp, maxLines = 1) }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ToolButton("Gallery") { galleryLauncher.launch(arrayOf("image/*")) }
+            ToolButton("QR Code") { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
+            ToolButton("Barcode") { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
+            ToolButton("Text") { selectedObject = "TEXT"; showTextEditor = true }
+            ToolButton("Add +") { showInsertMenu = true }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ToolButton("Crop") {
+                if (imageUri != null) { selectedObject = "IMAGE"; showImageEditor = true }
+                else galleryLauncher.launch(arrayOf("image/*"))
+            }
+            ToolButton("Resize") { showSizeOptions = true }
+            ToolButton("Move") { selectedObject = if (imageUri != null) "IMAGE" else "TEXT" }
+            ToolButton("Delete") {
+                if (selectedObject == "IMAGE" && imageUri != null) {
+                    imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f
+                } else if (selectedObject == "CODE") {
+                    codeType = null; codeValue = ""
+                } else { labelText = ""; textOffsetX = 0f; textOffsetY = 0f }
+            }
+            ToolButton("Save") {
+                if (width in 1..200 && height in 1..200) {
+                    LabelStorage.save(context, currentLabel)
+                    Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
+                } else Toast.makeText(context, "سائز درست نہیں", Toast.LENGTH_SHORT).show()
+            }
         }
 
         Box(
@@ -400,37 +468,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            listOf("Move", "Resize", "Crop", "Delete").forEach { action ->
-                OutlinedButton(
-                    onClick = {
-                        when (action) {
-                            "Move" -> selectedObject = if (imageUri != null) "IMAGE" else "TEXT"
-                            "Resize" -> {
-                                if (selectedObject == "IMAGE" && imageUri != null) showImageEditor = true
-                                else { selectedObject = "TEXT"; showTextEditor = true }
-                            }
-                            "Crop" -> {
-                                if (imageUri != null) { selectedObject = "IMAGE"; showImageEditor = true }
-                                else galleryLauncher.launch(arrayOf("image/*"))
-                            }
-                            "Delete" -> {
-                                if (selectedObject == "IMAGE" && imageUri != null) {
-                                    imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f
-                                } else if (selectedObject == "CODE") {
-                                    codeType = null; codeValue = ""
-                                } else { labelText = ""; textOffsetX = 0f; textOffsetY = 0f }
-                            }
-                        }
-                    },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
-                ) { Text(action, fontSize = 10.sp, maxLines = 1) }
-            }
-        }
+
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
