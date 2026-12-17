@@ -198,6 +198,55 @@ object BixolonPrinterManager {
                 secondBaseline += secondLineHeight
             }
         }
+
+        // Render every additional editor object into the same physical label bitmap.
+        DesignObject.decode(label.extraObjectsJson).forEach { item ->
+            val centerX = widthDots / 2f + item.offsetX.coerceIn(-1f, 1f) * widthDots
+            val centerY = heightDots / 2f + item.offsetY.coerceIn(-1f, 1f) * heightDots
+            if (item.type == "TEXT" && item.text.isNotBlank()) {
+                val extraPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = android.graphics.Color.rgb(23, 35, 61)
+                    textAlign = android.graphics.Paint.Align.CENTER
+                    textSize = (item.fontSize * dpi / 160f).coerceIn(12f, heightDots * 0.65f)
+                    val base = when (item.fontFamily) {
+                        "Serif" -> android.graphics.Typeface.SERIF
+                        "Mono" -> android.graphics.Typeface.MONOSPACE
+                        else -> android.graphics.Typeface.SANS_SERIF
+                    }
+                    typeface = android.graphics.Typeface.create(base, if (item.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                }
+                val lines = item.text.lines()
+                val lineHeight = extraPaint.fontMetrics.descent - extraPaint.fontMetrics.ascent
+                var baseline = centerY - lineHeight * lines.size / 2f - extraPaint.fontMetrics.ascent
+                lines.forEach { line ->
+                    canvas.drawText(line, centerX, baseline, extraPaint)
+                    baseline += lineHeight
+                }
+            } else if (item.type == "IMAGE" && !item.imageUri.isNullOrBlank()) {
+                try {
+                    val source = context.contentResolver.openInputStream(android.net.Uri.parse(item.imageUri))?.use {
+                        android.graphics.BitmapFactory.decodeStream(it)
+                    }
+                    if (source != null) {
+                        val targetSize = 72f * dpi / 160f * item.scale.coerceIn(0.2f, 4f)
+                        val fitScale = minOf(targetSize / source.width, targetSize / source.height)
+                        val drawWidth = source.width * fitScale
+                        val drawHeight = source.height * fitScale
+                        val destination = android.graphics.RectF(
+                            centerX - drawWidth / 2f, centerY - drawHeight / 2f,
+                            centerX + drawWidth / 2f, centerY + drawHeight / 2f
+                        )
+                        canvas.save()
+                        canvas.clipRect(0, 0, widthDots, heightDots)
+                        canvas.drawBitmap(source, null, destination, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+                        canvas.restore()
+                        source.recycle()
+                    }
+                } catch (e: Exception) {
+                    throw IllegalStateException("Could not open inserted image: ${e.message}")
+                }
+            }
+        }
         try {
             val prefs = context.getSharedPreferences("label_sticker_designs", 0)
             val direction = prefs.getString("print_direction", "Top to bottom") ?: "Top to bottom"
