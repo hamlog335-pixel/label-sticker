@@ -1,6 +1,7 @@
 package com.labelsticker.app
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,14 +27,88 @@ private data class LabelSize(val title: String, val width: Int, val height: Int)
 @Composable
 fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     val context = LocalContext.current
-    val sizes = listOf(LabelSize("40 × 30 mm", 40, 30), LabelSize("50 × 30 mm", 50, 30), LabelSize("60 × 40 mm", 60, 40))
+    val sizes = listOf(
+        LabelSize("19 × 30 mm", 19, 30),
+        LabelSize("28 × 38 mm", 28, 38),
+        LabelSize("50 × 50 mm", 50, 50),
+        LabelSize("40 × 30 mm", 40, 30),
+        LabelSize("50 × 30 mm", 50, 30),
+        LabelSize("60 × 40 mm", 60, 40)
+    )
     var selectedSize by remember(initialLabel) { mutableIntStateOf(initialLabel?.let { sizes.indexOfFirst { s -> s.width == it.width && s.height == it.height }.coerceAtLeast(0) } ?: 0) }
+    var customSize by remember(initialLabel) { mutableStateOf(initialLabel != null && sizes.none { it.width == initialLabel.width && it.height == initialLabel.height }) }
+    var customWidth by remember(initialLabel) { mutableStateOf(initialLabel?.width?.toString() ?: "50") }
+    var customHeight by remember(initialLabel) { mutableStateOf(initialLabel?.height?.toString() ?: "50") }
     var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
     var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
     var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
     var selectedColor by remember(initialLabel) { mutableIntStateOf(initialLabel?.colorIndex?.coerceIn(0, 3) ?: 0) }
+    var showPrintPreview by remember { mutableStateOf(false) }
+    var quantityText by remember { mutableStateOf("1") }
+    var printing by remember { mutableStateOf(false) }
     val colors = listOf(Color.White, Color(0xFFFFF3CD), Color(0xFFEAF2FF), Color(0xFFE8F5E9))
     val names = listOf("سفید", "کریم", "ہلکا نیلا", "ہلکا سبز")
+    val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
+    val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor)
+
+    BackHandler(enabled = showPrintPreview) { showPrintPreview = false }
+
+    if (showPrintPreview) {
+        AlertDialog(
+            onDismissRequest = { if (!printing) showPrintPreview = false },
+            title = { Text("پرنٹ سے پہلے جائزہ") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier.fillMaxWidth()
+                                    .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
+                                    .background(colors[selectedColor], RoundedCornerShape(6.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(labelText.ifBlank { " " }, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp))
+                            }
+                        }
+                    }
+                    Text("سائز: $width × $height ملی میٹر")
+                    OutlinedTextField(
+                        value = quantityText,
+                        onValueChange = { quantityText = it.filter(Char::isDigit).take(4) },
+                        label = { Text("کتنے اسٹیکر پرنٹ کرنے ہیں؟") },
+                        singleLine = true
+                    )
+                    if (width !in 1..200 || height !in 1..200) Text("سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !printing && width in 1..200 && height in 1..200 && (quantityText.toIntOrNull() ?: 0) in 1..999,
+                    onClick = {
+                        printing = true
+                        val copies = quantityText.toInt()
+                        Thread {
+                            try {
+                                val result = BixolonPrinterManager.printLabel(context, currentLabel, copies)
+                                context.mainExecutor.execute {
+                                    printing = false
+                                    showPrintPreview = false
+                                    Toast.makeText(context, result, Toast.LENGTH_LONG).show()
+                                }
+                            } catch (e: Exception) {
+                                context.mainExecutor.execute {
+                                    printing = false
+                                    Toast.makeText(context, e.message ?: "پرنٹنگ ناکام", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }.start()
+                    }
+                ) { Text(if (printing) "پرنٹ ہو رہا ہے..." else "پرنٹ کریں") }
+            },
+            dismissButton = { TextButton(enabled = !printing, onClick = { showPrintPreview = false }) { Text("واپس") } }
+        )
+    }
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -43,14 +118,29 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         Text("پیش منظر", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxWidth().aspectRatio(sizes[selectedSize].width.toFloat() / sizes[selectedSize].height).background(colors[selectedColor], RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().aspectRatio(width.coerceAtLeast(1).toFloat() / height.coerceAtLeast(1)).background(colors[selectedColor], RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                     Text(labelText.ifBlank { " " }, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
                 }
             }
         }
         Text("لیبل کا سائز", fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            sizes.forEachIndexed { index, size -> FilterChip(selected = selectedSize == index, onClick = { selectedSize = index }, label = { Text(size.title, fontSize = 11.sp) }) }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            sizes.take(3).forEachIndexed { index, size ->
+                FilterChip(selected = !customSize && selectedSize == index, onClick = { selectedSize = index; customSize = false }, label = { Text(size.title, fontSize = 10.sp) })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            sizes.drop(3).forEachIndexed { index, size ->
+                FilterChip(selected = !customSize && selectedSize == index + 3, onClick = { selectedSize = index + 3; customSize = false }, label = { Text(size.title, fontSize = 10.sp) })
+            }
+            FilterChip(selected = customSize, onClick = { customSize = true }, label = { Text("اپنا سائز") })
+        }
+        if (customSize) {
+            Text("اپنی مرضی کا سائز (ملی میٹر)", fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(value = customWidth, onValueChange = { customWidth = it.filter(Char::isDigit).take(3) }, label = { Text("چوڑائی") }, modifier = Modifier.weight(1f), singleLine = true)
+                OutlinedTextField(value = customHeight, onValueChange = { customHeight = it.filter(Char::isDigit).take(3) }, label = { Text("اونچائی") }, modifier = Modifier.weight(1f), singleLine = true)
+            }
         }
         Text("اپنا متن لکھیں", fontWeight = FontWeight.Bold)
         OutlinedTextField(value = labelText, onValueChange = { labelText = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
@@ -67,31 +157,36 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             colors.forEachIndexed { index, color -> FilterChip(selected = selectedColor == index, onClick = { selectedColor = index }, label = { Text(names[index], fontSize = 11.sp) }, leadingIcon = { Box(Modifier.size(13.dp).background(color, RoundedCornerShape(50))) }) }
         }
-        Button(onClick = {
-            val label = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, sizes[selectedSize].width, sizes[selectedSize].height, fontSize, bold, selectedColor)
-            Thread {
-                try {
-                    val result = BixolonPrinterManager.printLabel(context, label)
-                    context.mainExecutor.execute { Toast.makeText(context, result, Toast.LENGTH_SHORT).show() }
-                } catch (e: Exception) {
-                    context.mainExecutor.execute { Toast.makeText(context, e.message ?: "پرنٹنگ ناکام", Toast.LENGTH_LONG).show() }
+        Button(
+            onClick = {
+                if (width !in 1..200 || height !in 1..200) {
+                    Toast.makeText(context, "سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", Toast.LENGTH_SHORT).show()
+                } else {
+                    quantityText = "1"
+                    showPrintPreview = true
                 }
-            }.start()
-        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
+            },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) {
             Icon(Icons.Default.Print, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("لیبل پرنٹ کریں", fontWeight = FontWeight.Bold)
+            Text("پیش منظر دیکھیں اور پرنٹ کریں", fontWeight = FontWeight.Bold)
         }
         Button(onClick = {
-            LabelStorage.save(context, SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, sizes[selectedSize].width, sizes[selectedSize].height, fontSize, bold, selectedColor))
-            context.getSharedPreferences("label_sticker_designs", 0).edit()
-                .putString("last_text", labelText)
-                .putInt("last_width", sizes[selectedSize].width)
-                .putInt("last_height", sizes[selectedSize].height)
-                .putFloat("last_font_size", fontSize)
-                .putBoolean("last_bold", bold)
-                .putInt("last_color", selectedColor).apply()
-            Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
+            if (width !in 1..200 || height !in 1..200) {
+                Toast.makeText(context, "سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", Toast.LENGTH_SHORT).show()
+            } else {
+                LabelStorage.save(context, currentLabel)
+                context.getSharedPreferences("label_sticker_designs", 0).edit()
+                    .putString("last_text", labelText)
+                    .putInt("last_width", width)
+                    .putInt("last_height", height)
+                    .putFloat("last_font_size", fontSize)
+                    .putBoolean("last_bold", bold)
+                    .putInt("last_color", selectedColor).apply()
+                Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
+            }
         }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
             Icon(Icons.Default.Check, contentDescription = null)
             Spacer(Modifier.width(8.dp))
