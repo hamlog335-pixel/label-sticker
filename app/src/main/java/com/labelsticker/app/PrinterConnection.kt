@@ -83,7 +83,10 @@ object BixolonPrinterManager {
                         val cropW = (source.width * element.cropWidth).toInt().coerceIn(1, source.width - left)
                         val cropH = (source.height * element.cropHeight).toInt().coerceIn(1, source.height - top)
                         val cropped = android.graphics.Bitmap.createBitmap(source, left, top, cropW, cropH)
-                        val dest = android.graphics.RectF(centerX-targetWidth/2f, centerY-targetHeight/2f, centerX+targetWidth/2f, centerY+targetHeight/2f)
+                        val fitScale = minOf(targetWidth / cropped.width.toFloat(), targetHeight / cropped.height.toFloat())
+                        val drawW = cropped.width * fitScale
+                        val drawH = cropped.height * fitScale
+                        val dest = android.graphics.RectF(centerX-drawW/2f, centerY-drawH/2f, centerX+drawW/2f, centerY+drawH/2f)
                         canvas.drawBitmap(cropped, null, dest, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
                         if (cropped !== source) cropped.recycle()
                         source.recycle()
