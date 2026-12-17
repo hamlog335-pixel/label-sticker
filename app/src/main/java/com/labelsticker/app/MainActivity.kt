@@ -56,16 +56,19 @@ fun LabelStickerApp() {
     val context = LocalContext.current
     var showDesigner by remember { mutableStateOf(false) }
     var showSaved by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
     var showPrinterDialog by remember { mutableStateOf(false) }
     var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
 
-    BackHandler(enabled = showDesigner || showSaved) {
+    BackHandler(enabled = showDesigner || showSaved || showSettings) {
         if (showDesigner) {
             showDesigner = false
             editingLabel = null
         } else if (showSaved) {
             showSaved = false
+        } else if (showSettings) {
+            showSettings = false
         }
     }
 
@@ -86,7 +89,9 @@ fun LabelStickerApp() {
                 }
             )
         }
-        if (showSaved) {
+        if (showSettings) {
+            SettingsScreen(onBack = { showSettings = false })
+        } else if (showSaved) {
             SavedDesignsScreen(onBack = { showSaved = false }, onEdit = { label -> editingLabel = label; showSaved = false; showDesigner = true })
         } else if (showDesigner) {
             DesignerScreen(onBack = { showDesigner = false; editingLabel = null }, initialLabel = editingLabel)
@@ -117,9 +122,7 @@ fun LabelStickerApp() {
                     )
                     NavigationBarItem(
                         selected = false,
-                        onClick = {
-                            Toast.makeText(context, "Coming soon", Toast.LENGTH_SHORT).show()
-                        },
+                        onClick = { showSettings = true },
                         icon = { Icon(Icons.Default.Settings, null) },
                         label = { Text("Settings") }
                     )
@@ -165,7 +168,7 @@ fun LabelStickerApp() {
                     }
 
                     IconButton(onClick = {
-                        Toast.makeText(context, "Settings coming soon", Toast.LENGTH_SHORT).show()
+                        showSettings = true
                     }) {
                         Icon(
                             Icons.Default.Settings,
