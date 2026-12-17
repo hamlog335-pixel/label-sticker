@@ -134,6 +134,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(Color.White, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
                                 if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
                                 Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
+                                if (secondLabelText.isNotBlank()) {
+                                    Text(secondLabelText, color = Color(0xFF17233D), fontSize = secondFontSize.sp, fontWeight = if (secondBold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).graphicsLayer { translationX = secondOffsetX * size.width; translationY = secondOffsetY * size.height })
+                                }
                             }
                         }
                     }
@@ -353,7 +356,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             DesignerToolButton("Gallery", Modifier.weight(1f)) { galleryLauncher.launch(arrayOf("image/*")) }
             DesignerToolButton("QR Code", Modifier.weight(1f)) { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
             DesignerToolButton("Barcode", Modifier.weight(1f)) { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
-            DesignerToolButton("Text", Modifier.weight(1f)) { selectedObject = "TEXT"; showTextEditor = true }
+            DesignerToolButton("Text", Modifier.weight(1f)) { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
             DesignerToolButton("Add +", Modifier.weight(1f)) { showInsertMenu = true }
         }
         Row(
@@ -371,6 +374,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f
                 } else if (selectedObject == "CODE") {
                     codeType = null; codeValue = ""
+                } else if (selectedObject == "TEXT2") {
+                    secondLabelText = ""; secondOffsetX = 0f; secondOffsetY = 0f
                 } else { labelText = ""; textOffsetX = 0f; textOffsetY = 0f }
             }
             DesignerToolButton("Save", Modifier.weight(1f)) {
