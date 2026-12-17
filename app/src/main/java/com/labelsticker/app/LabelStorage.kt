@@ -71,6 +71,7 @@ object LabelStorage {
                 put("fontSize", item.fontSize.toDouble())
                 put("bold", item.bold)
                 put("colorIndex", item.colorIndex)
+                put("imageUri", item.imageUri)
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
