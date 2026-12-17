@@ -23,21 +23,21 @@ import androidx.compose.ui.unit.sp
 private data class LabelSize(val title: String, val width: Int, val height: Int)
 
 @Composable
-fun DesignerScreen(onBack: () -> Unit) {
+fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     val context = LocalContext.current
     val sizes = listOf(LabelSize("40 × 30 mm", 40, 30), LabelSize("50 × 30 mm", 50, 30), LabelSize("60 × 40 mm", 60, 40))
-    var selectedSize by remember { mutableIntStateOf(0) }
-    var labelText by remember { mutableStateOf("My Label") }
-    var fontSize by remember { mutableFloatStateOf(22f) }
-    var bold by remember { mutableStateOf(true) }
-    var selectedColor by remember { mutableIntStateOf(0) }
+    var selectedSize by remember(initialLabel) { mutableIntStateOf(initialLabel?.let { sizes.indexOfFirst { s -> s.width == it.width && s.height == it.height }.coerceAtLeast(0) } ?: 0) }
+    var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
+    var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
+    var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
+    var selectedColor by remember(initialLabel) { mutableIntStateOf(initialLabel?.colorIndex?.coerceIn(0, 3) ?: 0) }
     val colors = listOf(Color.White, Color(0xFFFFF3CD), Color(0xFFEAF2FF), Color(0xFFE8F5E9))
     val names = listOf("سفید", "کریم", "ہلکا نیلا", "ہلکا سبز")
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color(0xFF1765E8)) }
-            Text("نیا لیبل ڈیزائن کریں", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+            Text(if (initialLabel == null) "نیا لیبل ڈیزائن کریں" else "ڈیزائن میں ترمیم کریں", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
         }
         Text("پیش منظر", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -67,6 +67,7 @@ fun DesignerScreen(onBack: () -> Unit) {
             colors.forEachIndexed { index, color -> FilterChip(selected = selectedColor == index, onClick = { selectedColor = index }, label = { Text(names[index], fontSize = 11.sp) }, leadingIcon = { Box(Modifier.size(13.dp).background(color, RoundedCornerShape(50))) }) }
         }
         Button(onClick = {
+            LabelStorage.save(context, SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, sizes[selectedSize].width, sizes[selectedSize].height, fontSize, bold, selectedColor))
             context.getSharedPreferences("label_sticker_designs", 0).edit()
                 .putString("last_text", labelText)
                 .putInt("last_width", sizes[selectedSize].width)
