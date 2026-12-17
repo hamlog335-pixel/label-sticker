@@ -183,5 +183,20 @@ private val urduTranslations = mapOf(
     "printing density" to "پرنٹ کی گہرائی",
     "Printer connected: $name" to "پرنٹر منسلک ہو گیا: $name",
     "Size: $width × $height mm" to "سائز: $width × $height ملی میٹر",
-    "Sans" to "سادہ"
+    "Sans" to "سادہ",
+    "QR" to "کیو آر",
+,
+    "PRICE" to "قیمت",
+,
+    "SALE" to "سیل",
+,
+    "THANK YOU" to "شکریہ",
+,
+    "FRAGILE" to "نازک",
+,
+    "Handle with care" to "احتیاط سے سنبھالیں",
+,
+    "Serif" to "سیرف",
+,
+    "Mono" to "مونو"
 )
