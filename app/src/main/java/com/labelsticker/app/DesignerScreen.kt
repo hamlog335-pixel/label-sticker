@@ -50,9 +50,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         LabelSize("60 × 40 mm", 60, 40)
     )
     var selectedSize by remember(initialLabel) { mutableIntStateOf(initialLabel?.let { sizes.indexOfFirst { s -> s.width == it.width && s.height == it.height }.coerceAtLeast(0) } ?: sizes.indexOfFirst { it.width == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 38) && it.height == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 28) }.coerceAtLeast(0)) }
-    var customSize by remember(initialLabel) { mutableStateOf(if (initialLabel != null) sizes.none { it.width == initialLabel.width && it.height == initialLabel.height } else sizes.none { it.width == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30) && it.height == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19) }) }
-    var customWidth by remember(initialLabel) { mutableStateOf(initialLabel?.width?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30).toString()) }
-    var customHeight by remember(initialLabel) { mutableStateOf(initialLabel?.height?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19).toString()) }
+    var customSize by remember(initialLabel) { mutableStateOf(if (initialLabel != null) sizes.none { it.width == initialLabel.width && it.height == initialLabel.height } else sizes.none { it.width == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 38) && it.height == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 28) }) }
+    var customWidth by remember(initialLabel) { mutableStateOf(initialLabel?.width?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 38).toString()) }
+    var customHeight by remember(initialLabel) { mutableStateOf(initialLabel?.height?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 28).toString()) }
     var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
     var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
     var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
@@ -177,7 +177,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("اپنا متن لکھیں", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            TextButton(onClick = { val date = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date()); labelText = if (labelText.isBlank()) date else "$labelText\\n$date" }) { Icon(Icons.Default.Add, contentDescription = null); Text("تاریخ") }
+            TextButton(onClick = { val date = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date()); labelText = if (labelText.isBlank()) date else "$labelText\n$date" }) { Icon(Icons.Default.Add, contentDescription = null); Text("تاریخ") }
         }
         OutlinedTextField(value = labelText, onValueChange = { labelText = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
         Row(verticalAlignment = Alignment.CenterVertically) {
