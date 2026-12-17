@@ -29,7 +29,7 @@ fun RecentLabelsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.History, contentDescription = null, tint = Color(0xFF1765E8), modifier = Modifier.size(36.dp))
-                    Text("ابھی کوئی محفوظ لیبل موجود نہیں", fontWeight = FontWeight.Bold)
+                    Text("No saved labels yet", fontWeight = FontWeight.Bold)
                 }
             }
         } else {
