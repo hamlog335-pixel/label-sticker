@@ -493,8 +493,13 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             translationY = textOffsetY * size.height
                         }
                     )
-                    extraObjects.filter { it.type == "TEXT" }.forEach { obj ->
-                        Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }, onDoubleTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }) }.graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height })
+                    extraObjects.forEach { obj ->
+                        if (obj.type == "TEXT") {
+                            Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }, onDoubleTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }) }.graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height })
+                        } else if (obj.type == "IMAGE" && obj.imageUri != null) {
+                            val extraBitmap = remember(obj.imageUri) { try { context.contentResolver.openInputStream(android.net.Uri.parse(obj.imageUri))?.use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null } }
+                            if (extraBitmap != null) Image(extraBitmap.asImageBitmap(), contentDescription = "Extra sticker image", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) }.graphicsLayer { scaleX = obj.scale; scaleY = obj.scale; translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height })
+                        }
                     }
                     if (secondLabelText.isNotBlank()) {
                         Text(
@@ -547,6 +552,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX = (imageOffsetX - 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetX = (textOffsetX - 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetX = (secondOffsetX - 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetX = (qrOffsetX - 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetX = (barcodeOffsetX - 0.04f).coerceIn(-1f, 1f) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("←") }
                     OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX = (imageOffsetX + 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetX = (textOffsetX + 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetX = (secondOffsetX + 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetX = (qrOffsetX + 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetX = (barcodeOffsetX + 0.04f).coerceIn(-1f, 1f) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("→") }
                     OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY = (imageOffsetY + 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetY = (textOffsetY + 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetY = (secondOffsetY + 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetY = (qrOffsetY + 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetY = (barcodeOffsetY + 0.04f).coerceIn(-1f, 1f) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↓") }
+                    IconButton(onClick = { selectedExtraId?.let { id -> extraObjects.firstOrNull { it.id == id }?.let { item -> val copy = item.copy(id = java.util.UUID.randomUUID().toString(), offsetX = (item.offsetX + 0.05f).coerceIn(-1f, 1f), offsetY = (item.offsetY + 0.05f).coerceIn(-1f, 1f)); extraObjects = extraObjects + copy; selectedExtraId = copy.id } } }) { Icon(Icons.Default.ContentCopy, contentDescription = "Duplicate") }
+                    IconButton(onClick = { if (selectedObject == "EXTRA_TEXT") showTextEditor = true else if (selectedObject == "EXTRA_IMAGE") showImageEditor = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit") }
+                    IconButton(onClick = { selectedExtraId?.let { id -> extraObjects = extraObjects.filterNot { it.id == id }; selectedExtraId = null; selectedObject = "TEXT" } }) { Icon(Icons.Default.Delete, contentDescription = "Delete") }
                 }
             }
         }
