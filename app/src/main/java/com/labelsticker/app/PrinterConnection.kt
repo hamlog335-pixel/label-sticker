@@ -18,6 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.bixolon.labelprinter.BixolonLabelPrinter
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
 object BixolonPrinterManager {
     @Volatile private var printer: BixolonLabelPrinter? = null
@@ -94,20 +98,42 @@ object BixolonPrinterManager {
                 throw IllegalStateException("گیلری کی تصویر نہیں کھل سکی: ${e.message}")
             }
         }
+        if (!label.codeType.isNullOrBlank() && !label.codeValue.isNullOrBlank()) {
+            try {
+                val format = if (label.codeType == "QR") BarcodeFormat.QR_CODE else BarcodeFormat.CODE_128
+                val codeWidth = if (format == BarcodeFormat.QR_CODE) (widthDots * 0.42f).toInt().coerceAtLeast(80) else (widthDots * 0.88f).toInt().coerceAtLeast(120)
+                val codeHeight = if (format == BarcodeFormat.QR_CODE) codeWidth else (heightDots * 0.32f).toInt().coerceAtLeast(45)
+                val hints = hashMapOf<EncodeHintType, Any>(EncodeHintType.MARGIN to 1, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M)
+                val matrix = MultiFormatWriter().encode(label.codeValue, format, codeWidth, codeHeight, hints)
+                val codeBitmap = android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888)
+                for (x in 0 until matrix.width) for (y in 0 until matrix.height) codeBitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                val left = (widthDots - codeWidth) / 2f
+                val top = (heightDots - codeHeight) * 0.72f
+                canvas.drawBitmap(codeBitmap, left, top, null)
+                codeBitmap.recycle()
+            } catch (e: Exception) {
+                throw IllegalStateException("بارکوڈ یا کیو آر کوڈ تیار نہیں ہو سکا: ${e.message}")
+            }
+        }
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(23, 35, 61)
             textAlign = android.graphics.Paint.Align.CENTER
             textSize = (label.fontSize * dpi / 160f).coerceIn(12f, heightDots * 0.65f)
-            typeface = if (label.bold) android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD) else android.graphics.Typeface.DEFAULT
+            val base = when (label.fontFamily) {
+                "Serif" -> android.graphics.Typeface.SERIF
+                "Mono" -> android.graphics.Typeface.MONOSPACE
+                else -> android.graphics.Typeface.SANS_SERIF
+            }
+            typeface = android.graphics.Typeface.create(base, if (label.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
         val maxWidth = widthDots * 0.9f
         while (paint.measureText(label.text) > maxWidth && paint.textSize > 8f) paint.textSize -= 1f
         val words = label.text.lines()
         val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent
         val totalHeight = lineHeight * words.size
-        var baseline = (heightDots - totalHeight) / 2f - paint.fontMetrics.ascent
+        var baseline = (heightDots - totalHeight) / 2f - paint.fontMetrics.ascent + label.textOffsetY.coerceIn(-1f, 1f) * heightDots
         words.forEach { line ->
-            canvas.drawText(line, widthDots / 2f, baseline, paint)
+            canvas.drawText(line, widthDots / 2f + label.textOffsetX.coerceIn(-1f, 1f) * widthDots, baseline, paint)
             baseline += lineHeight
         }
         try {
