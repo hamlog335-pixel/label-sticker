@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 
 private data class LabelSize(val title: String, val width: Int, val height: Int)
@@ -107,8 +109,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
                                 if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height }.pointerInput(imageUri) { detectDragGestures { change, dragAmount -> change.consume(); imageOffsetX = (imageOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } })
-                                Box(Modifier.fillMaxSize().graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height }.pointerInput(labelText) { detectDragGestures { change, dragAmount -> change.consume(); textOffsetX = (textOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } }, contentAlignment = Alignment.Center) {
-                                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(6.dp))
+                                BoxWithConstraints(Modifier.fillMaxSize()) {
+                                    val labelWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+                                    val labelHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+                                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).widthIn(max = maxWidth).offset { IntOffset((textOffsetX * labelWidthPx).roundToInt(), (textOffsetY * labelHeightPx).roundToInt()) }.pointerInput(labelText) { detectDragGestures { change, dragAmount -> change.consume(); textOffsetX = (textOffsetX + dragAmount.x / labelWidthPx).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dragAmount.y / labelHeightPx).coerceIn(-1f, 1f) } }.padding(6.dp))
                                 }
                             }
                         }
@@ -146,8 +150,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).clip(RoundedCornerShape(8.dp)).background(colors[selectedColor], RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                     if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height }.pointerInput(imageUri) { detectDragGestures { change, dragAmount -> change.consume(); imageOffsetX = (imageOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } })
-                                Box(Modifier.fillMaxSize().graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height }.pointerInput(labelText) { detectDragGestures { change, dragAmount -> change.consume(); textOffsetX = (textOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } }, contentAlignment = Alignment.Center) {
-                                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(8.dp))
+                                BoxWithConstraints(Modifier.fillMaxSize()) {
+                                    val labelWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+                                    val labelHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+                                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).widthIn(max = maxWidth).offset { IntOffset((textOffsetX * labelWidthPx).roundToInt(), (textOffsetY * labelHeightPx).roundToInt()) }.pointerInput(labelText) { detectDragGestures { change, dragAmount -> change.consume(); textOffsetX = (textOffsetX + dragAmount.x / labelWidthPx).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dragAmount.y / labelHeightPx).coerceIn(-1f, 1f) } }.padding(8.dp))
                                 }
                 }
             }
