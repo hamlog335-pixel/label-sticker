@@ -822,16 +822,16 @@ private fun Modifier.trackOverflow(key: String, update: (String, Boolean) -> Uni
 private fun DesignerActionButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(40.dp),
-        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 2.dp),
+        modifier = modifier.height(44.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 3.dp),
         shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF4B3324)),
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE3D4C5))
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Icon(icon, contentDescription = title, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(3.dp))
-            Text(title, fontSize = 10.sp, maxLines = 1)
+            Icon(icon, contentDescription = title, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
