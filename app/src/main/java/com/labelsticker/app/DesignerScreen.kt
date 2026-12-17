@@ -251,6 +251,17 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             Slider(value = selectedElement.width.coerceIn(.05f, 1f), onValueChange = { v -> updateSelected { it.copy(width = v) } }, valueRange = .05f..1f)
             Text("اونچائی")
             Slider(value = selectedElement.height.coerceIn(.05f, 1f), onValueChange = { v -> updateSelected { it.copy(height = v) } }, valueRange = .05f..1f)
+            if (selectedElement.type == ElementType.IMAGE) {
+                Text("تصویر کا کراپ — بائیں")
+                Slider(value = selectedElement.cropLeft, onValueChange = { v -> updateSelected { it.copy(cropLeft = v.coerceAtMost(1f - it.cropWidth)) } }, valueRange = 0f..0.8f)
+                Text("تصویر کا کراپ — اوپر")
+                Slider(value = selectedElement.cropTop, onValueChange = { v -> updateSelected { it.copy(cropTop = v.coerceAtMost(1f - it.cropHeight)) } }, valueRange = 0f..0.8f)
+                Text("کراپ کی چوڑائی")
+                Slider(value = selectedElement.cropWidth.coerceIn(.2f, 1f - selectedElement.cropLeft), onValueChange = { v -> updateSelected { it.copy(cropWidth = v) } }, valueRange = .2f..(1f - selectedElement.cropLeft).coerceAtLeast(.2f))
+                Text("کراپ کی اونچائی")
+                Slider(value = selectedElement.cropHeight.coerceIn(.2f, 1f - selectedElement.cropTop), onValueChange = { v -> updateSelected { it.copy(cropHeight = v) } }, valueRange = .2f..(1f - selectedElement.cropTop).coerceAtLeast(.2f))
+                TextButton(onClick = { updateSelected { it.copy(cropLeft = 0f, cropTop = 0f, cropWidth = 1f, cropHeight = 1f) } }) { Text("پوری تصویر استعمال کریں") }
+            }
             OutlinedButton(onClick = { updateSelected { it.copy(layer = (elements.maxOfOrNull { v -> v.layer } ?: 0) + 1) } }, modifier = Modifier.fillMaxWidth()) { Text("منتخب چیز کو آگے لائیں") }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -315,7 +326,16 @@ private fun LabelElementsPreview(elements: List<LabelElement>, bitmap: android.g
                     scaleY = if (element.flipY) -1f else 1f
                 }
             when (element.type) {
-                ElementType.IMAGE -> if (bitmap != null) Image(bitmap.asImageBitmap(), null, modifier = itemModifier, contentScale = ContentScale.Fit)
+                ElementType.IMAGE -> if (bitmap != null) {
+                    val cropped = remember(bitmap, element.cropLeft, element.cropTop, element.cropWidth, element.cropHeight) {
+                        val left = (bitmap.width * element.cropLeft).toInt().coerceIn(0, bitmap.width - 1)
+                        val top = (bitmap.height * element.cropTop).toInt().coerceIn(0, bitmap.height - 1)
+                        val w = (bitmap.width * element.cropWidth).toInt().coerceIn(1, bitmap.width - left)
+                        val h = (bitmap.height * element.cropHeight).toInt().coerceIn(1, bitmap.height - top)
+                        android.graphics.Bitmap.createBitmap(bitmap, left, top, w, h)
+                    }
+                    Image(cropped.asImageBitmap(), null, modifier = itemModifier, contentScale = ContentScale.Fit)
+                }
                 ElementType.TEXT, ElementType.DATE -> Text(element.content, color = Color(element.color),
                     fontSize = element.fontSize.sp, fontWeight = if (element.bold) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center, modifier = itemModifier)
