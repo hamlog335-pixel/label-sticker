@@ -543,14 +543,17 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Size", modifier = Modifier.width(42.dp), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                    val scaleValue = when (selectedObject) { "IMAGE" -> imageScale; "TEXT2" -> secondFontSize / 22f; "TEXT" -> fontSize / 22f; "QR" -> qrScale; else -> barcodeScale }
+                    val selectedExtra = extraObjects.firstOrNull { it.id == selectedExtraId }
+                    val scaleValue = when (selectedObject) { "EXTRA_IMAGE" -> selectedExtra?.scale ?: 1f; "EXTRA_TEXT" -> (selectedExtra?.fontSize ?: 22f) / 22f; "IMAGE" -> imageScale; "TEXT2" -> secondFontSize / 22f; "TEXT" -> fontSize / 22f; "QR" -> qrScale; else -> barcodeScale }
                     Slider(value = scaleValue, onValueChange = { v -> when (selectedObject) {
+                        "EXTRA_IMAGE" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(scale = v.coerceIn(0.2f, 4f)) else it }
+                        "EXTRA_TEXT" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(fontSize = (v * 22f).coerceIn(10f, 60f)) else it }
                         "IMAGE" -> imageScale = v.coerceIn(1f, 4f)
                         "TEXT2" -> secondFontSize = (v * 22f).coerceIn(10f, 60f)
                         "TEXT" -> fontSize = (v * 22f).coerceIn(10f, 60f)
                         "QR" -> qrScale = v.coerceIn(0.3f, 4f)
                         "BARCODE" -> barcodeScale = v.coerceIn(0.3f, 4f)
-                    } }, valueRange = if (selectedObject == "IMAGE") 1f..4f else if (selectedObject.startsWith("TEXT")) 0.45f..2.7f else 0.3f..4f, modifier = Modifier.weight(1f))
+                    } }, valueRange = if (selectedObject == "IMAGE") 1f..4f else if (selectedObject == "EXTRA_IMAGE") 0.2f..4f else if (selectedObject.startsWith("TEXT")) 0.45f..2.7f else 0.3f..4f, modifier = Modifier.weight(1f))
                     Text("${(scaleValue * 100).toInt()}%", fontSize = 11.sp, modifier = Modifier.width(38.dp), textAlign = TextAlign.End)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
