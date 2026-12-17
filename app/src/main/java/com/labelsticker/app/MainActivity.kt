@@ -67,7 +67,7 @@ fun LabelStickerApp() {
             editingLabel = null
         } else if (showSaved) {
             showSaved = false
-        } else if (showDefaults) { DefaultStickersScreen(onBack = { showDefaults = false }, onChoose = { label -> editingLabel = label; showDefaults = false; showDesigner = true }) } else if (showSettings) {
+        } else if (showSettings) {
             showSettings = false
         }
     }
@@ -85,7 +85,9 @@ fun LabelStickerApp() {
                 }
             )
         }
-        if (showSettings) {
+        if (showDefaults) {
+            DefaultStickersScreen(onBack = { showDefaults = false }, onChoose = { label -> editingLabel = label; showDefaults = false; showDesigner = true })
+        } else if (showSettings) {
             SettingsScreen(
                 onBack = { showSettings = false },
                 onBluetoothClick = { showPrinterDialog = true }
@@ -173,12 +175,16 @@ fun LabelStickerApp() {
                             title = "Recent Labels",
                             icon = { Icon(Icons.Default.History, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            showSaved = true
-                        }
+                        ) { showSaved = true }
+                        QuickCard(
+                            title = "Default Stickers",
+                            icon = { Icon(Icons.Default.LocalOffer, null, tint = Blue, modifier = Modifier.size(26.dp)) },
+                            modifier = Modifier.weight(1f)
+                        ) { showDefaults = true }
                     }
 
                     Card(
+                        onClick = { showPrinterDialog = true },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = LightBlue)
