@@ -118,14 +118,19 @@ fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
                                     color = StickersBlue,
                                     style = MaterialTheme.typography.bodySmall
                                 )
-                                IconButton(
-                                    onClick = {
-                                        LabelStorage.delete(context, label.id)
-                                        labels = LabelStorage.all(context)
-                                    },
-                                    modifier = Modifier.size(30.dp)
-                                ) {
-                                    Icon(Icons.Default.Delete, contentDescription = uiText("Delete"), tint = Color(0xFFB42318), modifier = Modifier.size(18.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { onEdit(label) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                                        Text(uiText("Edit"), color = StickersBlue, fontSize = 12.sp)
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            LabelStorage.delete(context, label.id)
+                                            labels = LabelStorage.all(context)
+                                        },
+                                        modifier = Modifier.size(30.dp)
+                                    ) {
+                                        Icon(Icons.Default.Delete, contentDescription = uiText("Delete"), tint = Color(0xFFB42318), modifier = Modifier.size(18.dp))
+                                    }
                                 }
                             }
                         }
