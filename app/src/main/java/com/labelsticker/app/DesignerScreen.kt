@@ -335,43 +335,34 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 Text("  ▾")
             }
         }
-        @androidx.compose.runtime.Composable
-        fun ToolButton(title: String, onClick: () -> Unit) {
-            OutlinedButton(
-                onClick = onClick,
-                modifier = Modifier.weight(1f).height(54.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) { Text(title, fontSize = 11.sp, maxLines = 1) }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            DesignerToolButton("Gallery", Modifier.weight(1f)) { galleryLauncher.launch(arrayOf("image/*")) }
+            DesignerToolButton("QR Code", Modifier.weight(1f)) { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
+            DesignerToolButton("Barcode", Modifier.weight(1f)) { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
+            DesignerToolButton("Text", Modifier.weight(1f)) { selectedObject = "TEXT"; showTextEditor = true }
+            DesignerToolButton("Add +", Modifier.weight(1f)) { showInsertMenu = true }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            ToolButton("Gallery") { galleryLauncher.launch(arrayOf("image/*")) }
-            ToolButton("QR Code") { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
-            ToolButton("Barcode") { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
-            ToolButton("Text") { selectedObject = "TEXT"; showTextEditor = true }
-            ToolButton("Add +") { showInsertMenu = true }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            ToolButton("Crop") {
+            DesignerToolButton("Crop", Modifier.weight(1f)) {
                 if (imageUri != null) { selectedObject = "IMAGE"; showImageEditor = true }
                 else galleryLauncher.launch(arrayOf("image/*"))
             }
-            ToolButton("Resize") { showSizeOptions = true }
-            ToolButton("Move") { selectedObject = if (imageUri != null) "IMAGE" else "TEXT" }
-            ToolButton("Delete") {
+            DesignerToolButton("Resize", Modifier.weight(1f)) { showSizeOptions = true }
+            DesignerToolButton("Move", Modifier.weight(1f)) { selectedObject = if (imageUri != null) "IMAGE" else "TEXT" }
+            DesignerToolButton("Delete", Modifier.weight(1f)) {
                 if (selectedObject == "IMAGE" && imageUri != null) {
                     imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f
                 } else if (selectedObject == "CODE") {
                     codeType = null; codeValue = ""
                 } else { labelText = ""; textOffsetX = 0f; textOffsetY = 0f }
             }
-            ToolButton("Save") {
+            DesignerToolButton("Save", Modifier.weight(1f)) {
                 if (width in 1..200 && height in 1..200) {
                     LabelStorage.save(context, currentLabel)
                     Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
@@ -502,5 +493,18 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 Text("Save", fontSize = 17.sp)
             }
         }
+    }
+}
+
+
+@Composable
+private fun DesignerToolButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.height(54.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Text(title, fontSize = 11.sp, maxLines = 1)
     }
 }
