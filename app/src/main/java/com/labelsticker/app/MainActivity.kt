@@ -1,0 +1,348 @@
+
+package com.labelsticker.app
+
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Blue = Color(0xFF1765E8)
+private val LightBlue = Color(0xFFEAF2FF)
+private val PageColor = Color(0xFFF7F9FD)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            LabelStickerApp()
+        }
+    }
+}
+
+@Composable
+fun LabelStickerApp() {
+    val context = LocalContext.current
+
+    MaterialTheme(
+        colorScheme = lightColorScheme(
+            primary = Blue,
+            background = PageColor,
+            surface = Color.White
+        )
+    ) {
+        Scaffold(
+            containerColor = PageColor,
+            bottomBar = {
+                NavigationBar(
+                    containerColor = Color.White
+                ) {
+                    NavigationBarItem(
+                        selected = true,
+                        onClick = {},
+                        icon = { Icon(Icons.Default.LocalOffer, null) },
+                        label = { Text("Home") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = {
+                            Toast.makeText(context, "Coming soon", Toast.LENGTH_SHORT).show()
+                        },
+                        icon = { Icon(Icons.Default.Add, null) },
+                        label = { Text("New") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = {
+                            Toast.makeText(context, "Coming soon", Toast.LENGTH_SHORT).show()
+                        },
+                        icon = { Icon(Icons.Default.FolderOpen, null) },
+                        label = { Text("Designs") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = {
+                            Toast.makeText(context, "Coming soon", Toast.LENGTH_SHORT).show()
+                        },
+                        icon = { Icon(Icons.Default.Settings, null) },
+                        label = { Text("Settings") }
+                    )
+                }
+            }
+        ) { innerPadding ->
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+
+                // App Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.LocalOffer,
+                        contentDescription = null,
+                        tint = Blue,
+                        modifier = Modifier.size(42.dp)
+                    )
+
+                    Spacer(Modifier.width(10.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Label Sticker",
+                            fontSize = 23.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF17233D)
+                        )
+                        Text(
+                            "Design • Customize • Print",
+                            fontSize = 12.sp,
+                            color = Color.Gray
+                        )
+                    }
+
+                    IconButton(onClick = {
+                        Toast.makeText(context, "Settings coming soon", Toast.LENGTH_SHORT).show()
+                    }) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = Blue
+                        )
+                    }
+                }
+
+                // Main Banner
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Blue
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            "Create Your\nLabel Sticker",
+                            fontSize = 27.sp,
+                            lineHeight = 34.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+
+                        Text(
+                            "Design your own sticker\nand print it easily.",
+                            fontSize = 15.sp,
+                            color = Color.White
+                        )
+
+                        Button(
+                            onClick = {
+                                Toast.makeText(context, "Designer coming soon", Toast.LENGTH_SHORT).show()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.White,
+                                contentColor = Blue
+                            ),
+                            shape = RoundedCornerShape(30.dp)
+                        ) {
+                            Icon(Icons.Default.Add, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("New Label", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                // Quick Actions
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickCard(
+                        title = "Connect\nPrinter",
+                        icon = { Icon(Icons.Default.Bluetooth, null, tint = Blue, modifier = Modifier.size(30.dp)) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Toast.makeText(context, "Bluetooth coming soon", Toast.LENGTH_SHORT).show()
+                    }
+
+                    QuickCard(
+                        title = "My\nDesigns",
+                        icon = { Icon(Icons.Default.FolderOpen, null, tint = Blue, modifier = Modifier.size(30.dp)) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Toast.makeText(context, "My Designs coming soon", Toast.LENGTH_SHORT).show()
+                    }
+
+                    QuickCard(
+                        title = "Recent\nLabels",
+                        icon = { Icon(Icons.Default.History, null, tint = Blue, modifier = Modifier.size(30.dp)) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Toast.makeText(context, "Recent Labels coming soon", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                // Printer Status
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = LightBlue
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Print,
+                            contentDescription = null,
+                            tint = Blue,
+                            modifier = Modifier.size(30.dp)
+                        )
+
+                        Spacer(Modifier.width(12.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Printer Status",
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF17233D)
+                            )
+                            Text(
+                                "Not connected",
+                                fontSize = 13.sp,
+                                color = Color.Gray
+                            )
+                        }
+
+                        Text(
+                            "OFFLINE",
+                            color = Color(0xFFB45309),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                // Recent Labels
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Recent Labels",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = {
+                        Toast.makeText(context, "No recent labels yet", Toast.LENGTH_SHORT).show()
+                    }) {
+                        Text("See All")
+                    }
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color.White
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.History,
+                            contentDescription = null,
+                            tint = Blue,
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "No labels yet",
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Your recent designs will appear here.",
+                            color = Color.Gray,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun QuickCard(
+    title: String,
+    icon: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.height(112.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            icon()
+            Spacer(Modifier.height(8.dp))
+            Text(
+                title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
