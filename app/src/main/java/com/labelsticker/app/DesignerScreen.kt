@@ -248,7 +248,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             context.mainExecutor.execute { printing = false; Toast.makeText(context, e.message ?: "Printing failed", Toast.LENGTH_LONG).show() }
                         }
                     }.start()
-                }) { Text(if (printing) "Printing..." else "Print") }
+                }, modifier = Modifier.fillMaxWidth(0.88f).height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF239ED0)), shape = RoundedCornerShape(16.dp)) { Text(if (printing) "Printing..." else "Print", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
                 }
             }
         )
@@ -269,7 +269,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Text", "Image", "Barcode", "QR Code", "Date", "Frame").forEach { item ->
+                    listOf("Text", "Image", "Barcode", "QR Code", "Date").forEach { item ->
                         Card(
                             onClick = {
                                 showInsertMenu = false
@@ -286,7 +286,6 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                         selectedExtraId = item.id
                                         selectedObject = "EXTRA_TEXT"
                                     }
-                                    "Frame" -> { showFrameMenu = true }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -296,7 +295,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF6FC))
                         ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.CalendarMonth; "Frame" -> Icons.Default.Check; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(27.dp))
+                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.CalendarMonth; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(27.dp))
                                 Spacer(Modifier.width(14.dp))
                                 Text(item, fontWeight = FontWeight.SemiBold, color = Color(0xFF17233D), modifier = Modifier.weight(1f))
                                 Text("›", color = Color(0xFF239ED0), fontSize = 24.sp, fontWeight = FontWeight.Medium)
@@ -473,13 +472,12 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().background(Color(0xFF5525D5)).padding(horizontal = 10.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().background(Color(0xFF239ED0)).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White) }
             Text(if (initialLabel == null) "Sticker Maker" else "Edit Sticker", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { showInsertMenu = true }) { Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White) }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp),
@@ -719,7 +717,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             Button(
                 onClick = { quantityText = "1"; showPrintPreview = true },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5B2BD6))
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF239ED0))
             ) {
                 Icon(Icons.Default.Print, contentDescription = null)
                 Spacer(Modifier.width(7.dp))
