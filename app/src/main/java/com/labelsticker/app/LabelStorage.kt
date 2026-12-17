@@ -15,7 +15,8 @@ data class SavedLabel(
     val imageUri: String? = null,
     val imageScale: Float = 1f,
     val imageOffsetX: Float = 0f,
-    val imageOffsetY: Float = 0f
+    val imageOffsetY: Float = 0f,
+    val frameStyle: Int = 0
 )
 
 object LabelStorage {
@@ -39,7 +40,8 @@ object LabelStorage {
                     imageUri = item.optString("imageUri").takeIf { it.isNotBlank() && it != "null" },
                     imageScale = item.optDouble("imageScale", 1.0).toFloat(),
                     imageOffsetX = item.optDouble("imageOffsetX", 0.0).toFloat(),
-                    imageOffsetY = item.optDouble("imageOffsetY", 0.0).toFloat()
+                    imageOffsetY = item.optDouble("imageOffsetY", 0.0).toFloat(),
+                    frameStyle = item.optInt("frameStyle", 0)
                 )
             }.sortedByDescending { it.id }
         } catch (_: Exception) {
@@ -64,6 +66,7 @@ object LabelStorage {
                 put("imageScale", item.imageScale.toDouble())
                 put("imageOffsetX", item.imageOffsetX.toDouble())
                 put("imageOffsetY", item.imageOffsetY.toDouble())
+                put("frameStyle", item.frameStyle)
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
@@ -81,6 +84,7 @@ object LabelStorage {
                 put("bold", item.bold)
                 put("colorIndex", item.colorIndex)
                 put("imageUri", item.imageUri)
+                put("frameStyle", item.frameStyle)
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
