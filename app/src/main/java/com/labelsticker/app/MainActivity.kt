@@ -65,6 +65,8 @@ fun LabelStickerApp() {
     LaunchedEffect(Unit) {
         Thread {
             try { BixolonPrinterManager.reconnectSaved(context) } catch (_: Exception) { }
+            val name = BixolonPrinterManager.connectedName
+            context.mainExecutor.execute { printerName = name }
         }.start()
     }
 
