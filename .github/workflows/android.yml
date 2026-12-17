@@ -10,6 +10,7 @@ on:
       - feature/sticker-editor-v78
       - feature/sticker-editor-v79
       - feature/build-222-five-ui-changes
+      - feature/version-0.7-three-ui-updates
   workflow_dispatch:
 
 concurrency:
