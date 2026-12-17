@@ -57,16 +57,16 @@ object BixolonPrinterManager {
             context.getSharedPreferences("label_sticker_designs", 0).edit().putString("printer_address", device.address).apply()
             return true
         }
-        throw IllegalStateException(result.ifBlank { "پرنٹر سے رابطہ نہیں ہو سکا" })
+        throw IllegalStateException(result.ifBlank { "Could not connect to printer" })
     }
 
     fun printLabel(context: android.content.Context, label: SavedLabel, copies: Int = 1): String {
         var currentPrinter = printer
         if (currentPrinter == null || !isConnected()) {
-            if (!reconnectSaved(context)) throw IllegalStateException("پرنٹر کا رابطہ ختم ہوگیا، دوبارہ بلوٹوتھ سے منسلک کریں")
+            if (!reconnectSaved(context)) throw IllegalStateException("Printer disconnected. Connect again using Bluetooth.")
             currentPrinter = printer
         }
-        val sdk = currentPrinter ?: throw IllegalStateException("پرنٹر منسلک نہیں ہے")
+        val sdk = currentPrinter ?: throw IllegalStateException("Printer is not connected")
         val dpi = 203f
         val widthDots = (label.width / 25.4f * dpi).toInt().coerceAtLeast(1)
         val heightDots = (label.height / 25.4f * dpi).toInt().coerceAtLeast(1)
@@ -104,7 +104,7 @@ object BixolonPrinterManager {
                     source.recycle()
                 }
             } catch (e: Exception) {
-                throw IllegalStateException("گیلری کی تصویر نہیں کھل سکی: ${e.message}")
+                throw IllegalStateException("Could not open gallery image: ${e.message}")
             }
         }
         fun drawCode(value: String?, qr: Boolean, scale: Float, offsetX: Float, offsetY: Float) {
@@ -211,15 +211,15 @@ object BixolonPrinterManager {
             sdk.setWidth(widthDots)
             sdk.setLength(heightDots, 0, mediaType, 0)
             val drawResult = sdk.drawBitmap(bitmap, 0, 0, widthDots, heightDots, true)
-            if (drawResult != 0) throw IllegalStateException("لیبل تیار نہیں ہو سکا، کوڈ: $drawResult")
+            if (drawResult != 0) throw IllegalStateException("Could not prepare label. Code: $drawResult")
             if (prefs.getString("cutting_option", "Tear off") == "Cut") {
                 sdk.setAutoCutter(true, prefs.getInt("auto_counting", 1).coerceAtLeast(1))
             } else {
                 sdk.setAutoCutter(false, 1)
             }
             val printResult = sdk.print(setCount, copies.coerceIn(1, 999))
-            if (printResult != 0) throw IllegalStateException("پرنٹ کمانڈ ناکام، کوڈ: $printResult")
-            return "$copies اسٹیکر پرنٹ کرنے کی کمانڈ بھیج دی گئی"
+            if (printResult != 0) throw IllegalStateException("Print command failed. Code: $printResult")
+            return "Print command sent for $copies label(s)"
         } finally {
             bitmap.recycle()
         }
@@ -244,9 +244,9 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
         error = null
         try {
             devices = BixolonPrinterManager.findPaired(context)
-            if (devices.isEmpty()) error = "کوئی جوڑا ہوا پرنٹر نہیں ملا۔ پہلے موبائل کی بلوٹوتھ سیٹنگ میں پرنٹر جوڑیں۔"
+            if (devices.isEmpty()) error = "No paired printer found. Pair the printer in your phone Bluetooth settings first."
         } catch (e: Exception) {
-            error = e.message ?: "پرنٹر تلاش نہیں ہو سکا"
+            error = e.message ?: "Could not find printer"
         }
         loading = false
     }
@@ -254,7 +254,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) scan() else error = "بلوٹوتھ کی اجازت ضروری ہے"
+        if (granted) scan() else error = "Bluetooth permission is required"
     }
 
     LaunchedEffect(Unit) {
@@ -274,7 +274,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
                     items(devices) { device ->
-                        val name = try { device.name ?: "نامعلوم پرنٹر" } catch (_: SecurityException) { "پرنٹر" }
+                        val name = try { device.name ?: "Unknown printer" } catch (_: SecurityException) { "Printer" }
                         Card(
                             onClick = {
                                 if (loading) return@Card
@@ -285,12 +285,12 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                                         context.mainExecutor.execute {
                                             loading = false
                                             if (connected) onConnected(BixolonPrinterManager.connectedName ?: name)
-                                            else error = "پرنٹر سے رابطہ نہیں ہو سکا"
+                                            else error = "Could not connect to printer"
                                         }
                                     } catch (e: Exception) {
                                         context.mainExecutor.execute {
                                             loading = false
-                                            error = e.message ?: "کنکشن ناکام"
+                                            error = e.message ?: "Connection failed"
                                         }
                                     }
                                 }.start()
