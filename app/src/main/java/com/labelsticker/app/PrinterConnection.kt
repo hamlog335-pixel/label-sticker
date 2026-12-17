@@ -19,6 +19,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -342,17 +347,27 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
     var devices by remember { mutableStateOf<List<BluetoothDevice>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     fun scan() {
-        loading = true
-        error = null
-        try {
-            devices = BixolonPrinterManager.findPaired(context)
-            if (devices.isEmpty()) error = "قریب کوئی جوڑا ہوا بلوٹوتھ پرنٹر موجود نہیں۔ فون کی بلوٹوتھ سیٹنگز میں پرنٹر جوڑیں۔"
-        } catch (e: Exception) {
-            error = e.message ?: "پرنٹر تلاش نہیں ہو سکا۔ بلوٹوتھ اور پرنٹر چیک کریں۔"
+        if (loading) return
+        scope.launch {
+            loading = true
+            error = null
+            try {
+                val found = withContext(Dispatchers.IO) {
+                    withTimeout(15_000L) { BixolonPrinterManager.findPaired(context) }
+                }
+                devices = found
+                if (devices.isEmpty()) error = "قریب کوئی جوڑا ہوا بلوٹوتھ پرنٹر موجود نہیں۔ فون کی بلوٹوتھ سیٹنگز میں پرنٹر جوڑیں۔"
+            } catch (e: TimeoutCancellationException) {
+                error = "پرنٹر تلاش کرنے میں وقت لگ گیا۔ بلوٹوتھ چیک کرکے دوبارہ کوشش کریں۔"
+            } catch (e: Exception) {
+                error = e.message ?: "پرنٹر تلاش نہیں ہو سکا۔ بلوٹوتھ اور پرنٹر چیک کریں۔"
+            } finally {
+                loading = false
+            }
         }
-        loading = false
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -402,18 +417,25 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                         Card(
                             onClick = {
                                 if (loading) return@Card
-                                loading = true
-                                try {
-                                    if (BixolonPrinterManager.connect(context, device)) {
+                                scope.launch {
+                                    loading = true
+                                    error = null
+                                    try {
+                                        val connected = withContext(Dispatchers.IO) {
+                                            withTimeout(15_000L) { BixolonPrinterManager.connect(context, device) }
+                                        }
+                                        if (connected) {
+                                            onConnected(BixolonPrinterManager.connectedName ?: name)
+                                        } else {
+                                            error = "پرنٹر سے رابطہ نہیں ہو سکا۔ پرنٹر آن کرکے دوبارہ کوشش کریں۔"
+                                        }
+                                    } catch (e: TimeoutCancellationException) {
+                                        error = "پرنٹر جواب نہیں دے رہا۔ پرنٹر آن کرکے دوبارہ کوشش کریں۔"
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "پرنٹر سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
+                                    } finally {
                                         loading = false
-                                        onConnected(BixolonPrinterManager.connectedName ?: name)
-                                    } else {
-                                        loading = false
-                                        error = "Could not connect to printer"
                                     }
-                                } catch (e: Exception) {
-                                    loading = false
-                                    error = e.message ?: "پرنٹر سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
