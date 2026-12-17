@@ -34,7 +34,7 @@ fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = StickersBlue)
+                Icon(Icons.Default.ArrowBack, contentDescription = uiText("Back"), tint = StickersBlue)
             }
             Text(
                 "My Stickers",
@@ -56,8 +56,8 @@ fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Default.FolderOpen, contentDescription = null, tint = StickersBlue, modifier = Modifier.size(38.dp))
-                    Text("No saved stickers yet", fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
-                    Text("Create and save a new sticker", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    Text(uiText("No saved stickers yet"), fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+                    Text(uiText("Create and save a new sticker"), color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                 }
             }
         } else {
@@ -92,7 +92,7 @@ fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        label.text.ifBlank { "Untitled label" },
+                                        label.text.ifBlank { uiText("Untitled label") },
                                         color = Color(0xFF17233D),
                                         fontWeight = if (label.bold) FontWeight.Bold else FontWeight.Medium,
                                         textAlign = TextAlign.Center,
@@ -125,7 +125,7 @@ fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
                                     },
                                     modifier = Modifier.size(30.dp)
                                 ) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFB42318), modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Delete, contentDescription = uiText("Delete"), tint = Color(0xFFB42318), modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
