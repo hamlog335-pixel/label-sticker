@@ -44,15 +44,34 @@ object BixolonPrinterManager {
 
     fun findPaired(context: android.content.Context): List<BluetoothDevice> {
         val adapter = BluetoothAdapter.getDefaultAdapter()
-            ?: throw IllegalStateException("اس فون میں بلوٹوتھ دستیاب نہیں ہے۔")
-        if (!adapter.isEnabled) throw IllegalStateException("براہِ کرم فون کا بلوٹوتھ آن کریں۔")
+            ?: throw IllegalStateException("Bluetooth is not available on this phone.")
+
         return try {
-            // Keep the paired-device list visible even when a paired printer is powered off.
-            adapter.bondedDevices?.toList().orEmpty()
+            // Read every device paired in Android settings, not only printers currently advertising.
+            val devices = adapter.bondedDevices?.toMutableList() ?: mutableListOf()
+
+            // Keep the last selected printer visible as a fallback if Android temporarily
+            // returns an empty bonded-device list.
+            val savedAddress = context.getSharedPreferences("label_sticker_designs", 0)
+                .getString("printer_address", null)
+            if (!savedAddress.isNullOrBlank() && devices.none { it.address == savedAddress }) {
+                try {
+                    devices.add(adapter.getRemoteDevice(savedAddress))
+                } catch (_: IllegalArgumentException) {
+                    // Ignore an invalid previously saved address.
+                }
+            }
+
+            if (devices.isEmpty() && !adapter.isEnabled) {
+                throw IllegalStateException("Turn on Bluetooth on your phone, then tap Search.")
+            }
+            devices.distinctBy { it.address }
         } catch (e: SecurityException) {
-            throw IllegalStateException("بلو ٹوتھ کی اجازت درکار ہے۔", e)
+            throw IllegalStateException("Allow Nearby devices permission to show paired printers.", e)
+        } catch (e: IllegalStateException) {
+            throw e
         } catch (e: Exception) {
-            throw IllegalStateException("جوڑے ہوئے پرنٹرز کی فہرست حاصل نہیں ہو سکی۔", e)
+            throw IllegalStateException("Could not read paired Bluetooth devices. Check Bluetooth settings.", e)
         }
     }
 
@@ -357,11 +376,11 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                     withTimeout(15_000L) { BixolonPrinterManager.findPaired(context) }
                 }
                 devices = found
-                if (devices.isEmpty()) error = "کوئی پیئر شدہ لیبل پرنٹر نہیں ملا۔ فون کی بلوٹوتھ سیٹنگز میں پرنٹر کو Pair کریں۔"
+                if (devices.isEmpty()) error = "No paired Bluetooth devices found. Pair your printer in your phone's Bluetooth settings, then tap Search."
             } catch (e: TimeoutCancellationException) {
-                error = "پرنٹر تلاش کرنے میں وقت لگ گیا۔ بلوٹوتھ چیک کرکے دوبارہ کوشش کریں۔"
+                error = "Bluetooth search timed out. Check Bluetooth and tap Search again."
             } catch (e: Exception) {
-                error = e.message ?: "پرنٹر تلاش نہیں ہو سکا۔ بلوٹوتھ اور پرنٹر چیک کریں۔"
+                error = e.message ?: "Could not find paired devices. Check Bluetooth settings and try again."
             } finally {
                 loading = false
             }
@@ -371,7 +390,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) scan() else error = "بلو ٹوتھ استعمال کرنے کی اجازت درکار ہے۔"
+        if (granted) scan() else error = "Nearby devices permission is required to show paired Bluetooth devices."
     }
 
     LaunchedEffect(Unit) {
@@ -425,12 +444,12 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                                         if (connected) {
                                             onConnected(BixolonPrinterManager.connectedName ?: name)
                                         } else {
-                                            error = "پرنٹر سے رابطہ نہیں ہو سکا۔ پرنٹر آن کرکے دوبارہ کوشش کریں۔"
+                                            error = "Could not connect. Turn on the printer and try again."
                                         }
                                     } catch (e: TimeoutCancellationException) {
-                                        error = "پرنٹر جواب نہیں دے رہا۔ پرنٹر آن کرکے دوبارہ کوشش کریں۔"
+                                        error = "The printer is not responding. Turn it on and try again."
                                     } catch (e: Exception) {
-                                        error = e.message ?: "پرنٹر سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
+                                        error = e.message ?: "Could not connect to the printer. Please try again."
                                     } finally {
                                         loading = false
                                     }
