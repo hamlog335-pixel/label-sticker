@@ -198,8 +198,24 @@ fun LabelStickerApp() {
                         )
                         NavigationBarItem(
                             selected = false,
-                            onClick = { showPrinterDialog = true },
-                            icon = { Icon(Icons.Default.Bluetooth, contentDescription = uiText("Bluetooth"), modifier = Modifier.size(22.dp)) },
+                            onClick = {
+                                try {
+                                    context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                                } catch (_: Exception) {
+                                    Toast.makeText(context, uiText("Could not open Bluetooth settings"), Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            icon = {
+                                Surface(
+                                    modifier = Modifier.size(36.dp),
+                                    shape = CircleShape,
+                                    color = LightBlue
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.Bluetooth, contentDescription = uiText("Bluetooth"), tint = Blue, modifier = Modifier.size(21.dp))
+                                    }
+                                }
+                            },
                             label = { Text(uiText("Bluetooth"), fontWeight = FontWeight.SemiBold) },
                             colors = navColors
                         )
