@@ -31,8 +31,8 @@ fun DefaultStickersScreen(onBack: () -> Unit, onChoose: (SavedLabel) -> Unit) {
     )
     Column(Modifier.fillMaxSize().background(Color(0xFFF5FAFC)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = DefaultBlue) }
-            Text("Default Stickers", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = uiText("Back"), tint = DefaultBlue) }
+            Text(uiText("Default Stickers"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
         }
         LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(templates) { template ->
@@ -44,7 +44,7 @@ fun DefaultStickersScreen(onBack: () -> Unit, onChoose: (SavedLabel) -> Unit) {
                             }
                         }
                         Text(template.text, color = Color(0xFF17233D), fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center)
-                        Text("${template.width} × ${template.height} mm", color = DefaultBlue, style = MaterialTheme.typography.bodySmall)
+                        Text(uiText("${template.width} × ${template.height} mm"), color = DefaultBlue, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
