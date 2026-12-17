@@ -101,11 +101,16 @@ object BixolonPrinterManager {
                     }
                 }
                 ElementType.QR, ElementType.BARCODE -> {
-                    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        color = android.graphics.Color.BLACK; textAlign = android.graphics.Paint.Align.CENTER
-                        textSize = (targetHeight * .25f).coerceAtLeast(8f)
+                    val format = if (element.type == ElementType.QR) com.google.zxing.BarcodeFormat.QR_CODE else com.google.zxing.BarcodeFormat.CODE_128
+                    val matrix = com.google.zxing.MultiFormatWriter().encode(
+                        element.content, format, targetWidth.toInt().coerceAtLeast(1), targetHeight.toInt().coerceAtLeast(1)
+                    )
+                    val codeBitmap = android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    for (x in 0 until matrix.width) for (y in 0 until matrix.height) {
+                        codeBitmap.setPixel(x, y, if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
                     }
-                    canvas.drawText(element.content, centerX, centerY, p)
+                    canvas.drawBitmap(codeBitmap, centerX - targetWidth / 2f, centerY - targetHeight / 2f, null)
+                    codeBitmap.recycle()
                 }
             }
             canvas.restore()
