@@ -78,8 +78,14 @@ object BixolonPrinterManager {
                         android.graphics.BitmapFactory.decodeStream(it)
                     }
                     if (source != null) {
+                        val left = (source.width * element.cropLeft).toInt().coerceIn(0, source.width - 1)
+                        val top = (source.height * element.cropTop).toInt().coerceIn(0, source.height - 1)
+                        val cropW = (source.width * element.cropWidth).toInt().coerceIn(1, source.width - left)
+                        val cropH = (source.height * element.cropHeight).toInt().coerceIn(1, source.height - top)
+                        val cropped = android.graphics.Bitmap.createBitmap(source, left, top, cropW, cropH)
                         val dest = android.graphics.RectF(centerX-targetWidth/2f, centerY-targetHeight/2f, centerX+targetWidth/2f, centerY+targetHeight/2f)
-                        canvas.drawBitmap(source, null, dest, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+                        canvas.drawBitmap(cropped, null, dest, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+                        if (cropped !== source) cropped.recycle()
                         source.recycle()
                     }
                 } catch (e: Exception) { throw IllegalStateException("گیلری کی تصویر نہیں کھل سکی: ${e.message}") }
