@@ -28,6 +28,9 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +75,7 @@ fun LabelStickerApp() {
     var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
 
     LaunchedEffect(Unit) {
+        AppLanguage.isUrdu = context.getSharedPreferences("label_sticker_designs", 0).getBoolean("app_urdu", false)
         Thread {
             try { BixolonPrinterManager.reconnectSaved(context) } catch (_: Exception) { }
             val name = BixolonPrinterManager.connectedName
@@ -98,6 +102,7 @@ fun LabelStickerApp() {
         }
     }
 
+    CompositionLocalProvider(LocalLayoutDirection provides if (AppLanguage.isUrdu) LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(
         colorScheme = lightColorScheme(primary = Blue, background = PageColor, surface = Color.White)
     ) {
@@ -106,8 +111,8 @@ fun LabelStickerApp() {
                 onDismissRequest = { showExitConfirm = false },
                 shape = RoundedCornerShape(24.dp),
                 containerColor = Color.White,
-                title = { Text("Exit app?", color = Color(0xFF17233D), fontWeight = FontWeight.Bold) },
-                text = { Text("Do you want to exit the app?", color = Color(0xFF60758A)) },
+                title = { Text(uiText("Exit app?"), color = Color(0xFF17233D), fontWeight = FontWeight.Bold) },
+                text = { Text(uiText("Do you want to exit the app?"), color = Color(0xFF60758A)) },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -116,7 +121,7 @@ fun LabelStickerApp() {
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color.White)
-                    ) { Text("Exit", fontWeight = FontWeight.SemiBold) }
+                    ) { Text(uiText("Exit"), fontWeight = FontWeight.SemiBold) }
                 },
                 dismissButton = {
                     OutlinedButton(
@@ -124,7 +129,7 @@ fun LabelStickerApp() {
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF60758A)),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB8C9D6))
-                    ) { Text("Cancel", fontWeight = FontWeight.SemiBold) }
+                    ) { Text(uiText("Cancel"), fontWeight = FontWeight.SemiBold) }
                 }
             )
         }
@@ -134,7 +139,7 @@ fun LabelStickerApp() {
                 onConnected = { name ->
                     printerName = name
                     showPrinterDialog = false
-                    Toast.makeText(context, "Printer connected: $name", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, uiText("Printer connected: $name"), Toast.LENGTH_SHORT).show()
                 }
             )
         }
@@ -166,36 +171,36 @@ fun LabelStickerApp() {
                         NavigationBarItem(
                             selected = false,
                             onClick = {},
-                            icon = { Icon(Icons.Default.Home, contentDescription = "Home", modifier = Modifier.size(22.dp)) },
-                            label = { Text("Home", fontWeight = FontWeight.SemiBold) },
+                            icon = { Icon(Icons.Default.Home, contentDescription = uiText("Home"), modifier = Modifier.size(22.dp)) },
+                            label = { Text(uiText("Home"), fontWeight = FontWeight.SemiBold) },
                             colors = navColors
                         )
                         NavigationBarItem(
                             selected = false,
                             onClick = { showSettings = true },
-                            icon = { Icon(Icons.Default.Settings, contentDescription = "Settings", modifier = Modifier.size(22.dp)) },
-                            label = { Text("Settings", fontWeight = FontWeight.SemiBold) },
+                            icon = { Icon(Icons.Default.Settings, contentDescription = uiText("Settings"), modifier = Modifier.size(22.dp)) },
+                            label = { Text(uiText("Settings"), fontWeight = FontWeight.SemiBold) },
                             colors = navColors
                         )
                         NavigationBarItem(
                             selected = true,
                             onClick = { showDesigner = true },
-                            icon = { Icon(Icons.Default.Add, contentDescription = "Plus", modifier = Modifier.size(32.dp)) },
-                            label = { Text("Plus", fontWeight = FontWeight.Bold) },
+                            icon = { Icon(Icons.Default.Add, contentDescription = uiText("Plus"), modifier = Modifier.size(32.dp)) },
+                            label = { Text(uiText("Plus"), fontWeight = FontWeight.Bold) },
                             colors = navColors
                         )
                         NavigationBarItem(
                             selected = false,
                             onClick = { showSaved = true },
-                            icon = { Icon(Icons.Default.FolderOpen, contentDescription = "Design", modifier = Modifier.size(22.dp)) },
-                            label = { Text("Design", fontWeight = FontWeight.SemiBold) },
+                            icon = { Icon(Icons.Default.FolderOpen, contentDescription = uiText("Design"), modifier = Modifier.size(22.dp)) },
+                            label = { Text(uiText("Design"), fontWeight = FontWeight.SemiBold) },
                             colors = navColors
                         )
                         NavigationBarItem(
                             selected = false,
                             onClick = { showPrinterDialog = true },
-                            icon = { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth", modifier = Modifier.size(22.dp)) },
-                            label = { Text("Bluetooth", fontWeight = FontWeight.SemiBold) },
+                            icon = { Icon(Icons.Default.Bluetooth, contentDescription = uiText("Bluetooth"), modifier = Modifier.size(22.dp)) },
+                            label = { Text(uiText("Bluetooth"), fontWeight = FontWeight.SemiBold) },
                             colors = navColors
                         )
                     }
@@ -209,11 +214,11 @@ fun LabelStickerApp() {
                         Icon(Icons.Default.LocalOffer, null, tint = Blue, modifier = Modifier.size(42.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Label Sticker", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
-                            Text("Design • Customize • Print", fontSize = 12.sp, color = Color.Gray)
+                            Text(uiText("Label Sticker"), fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+                            Text(uiText("Design • Customize • Print"), fontSize = 12.sp, color = Color.Gray)
                         }
                         IconButton(onClick = { showSettings = true }) {
-                            Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Blue)
+                            Icon(Icons.Default.Settings, contentDescription = uiText("Settings"), tint = Blue)
                         }
                     }
 
@@ -223,8 +228,8 @@ fun LabelStickerApp() {
                         colors = CardDefaults.cardColors(containerColor = Blue)
                     ) {
                         Column(modifier = Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Create Your\nLabel Sticker", fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            Text("Design your own sticker\nand print it easily.", fontSize = 15.sp, color = Color.White)
+                            Text(uiText("Create Your\nLabel Sticker"), fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(uiText("Design your own sticker\nand print it easily."), fontSize = 15.sp, color = Color.White)
                             Button(
                                 onClick = { showDesigner = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Blue),
@@ -232,25 +237,25 @@ fun LabelStickerApp() {
                             ) {
                                 Icon(Icons.Default.Add, null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("New Label", fontWeight = FontWeight.Bold)
+                                Text(uiText("New Label"), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QuickCard(
-                            title = "My Stickers",
+                            title = uiText("My Stickers"),
                             icon = { Icon(Icons.Default.FolderOpen, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
                         ) { showSaved = true }
 
                         QuickCard(
-                            title = "Recent Labels",
+                            title = uiText("Recent Labels"),
                             icon = { Icon(Icons.Default.History, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
                         ) { showRecent = true }
                         QuickCard(
-                            title = "Default Stickers",
+                            title = uiText("Default Stickers"),
                             icon = { Icon(Icons.Default.LocalOffer, null, tint = Blue, modifier = Modifier.size(26.dp)) },
                             modifier = Modifier.weight(1f)
                         ) { showDefaults = true }
@@ -266,15 +271,15 @@ fun LabelStickerApp() {
                             Icon(Icons.Default.Print, null, tint = Blue, modifier = Modifier.size(30.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Printer Status", fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+                                Text(uiText("Printer Status"), fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
                                 Text(
-                                    printerName?.let { "Connected: $it" } ?: "Printer not connected",
+                                    printerName?.let { "Connected: $it" } ?: uiText("Printer not connected"),
                                     fontSize = 13.sp,
                                     color = Color.Gray
                                 )
                             }
                             Text(
-                                if (printerName != null) "ONLINE" else "OFFLINE",
+                                if (printerName != null) uiText("ONLINE") else uiText("OFFLINE"),
                                 color = if (printerName != null) Color(0xFF15803D) else Color(0xFFB45309),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
@@ -285,6 +290,7 @@ fun LabelStickerApp() {
                 }
             }
         }
+    }
     }
 }
 
@@ -321,7 +327,7 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: Exception) {
-            Toast.makeText(context, "Could not open link", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, uiText("Could not open link"), Toast.LENGTH_SHORT).show()
         }
     }
     val prefs = remember { context.getSharedPreferences("label_sticker_designs", 0) }
@@ -368,46 +374,59 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
             Modifier.fillMaxWidth().background(PageColor).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Blue) }
-            Text("Printer settings", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = uiText("Back"), tint = Blue) }
+            Text(uiText("Printer settings"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        SettingsSectionTitle("Bluetooth")
+        SettingsSectionTitle(uiText("Language"))
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(selected = AppLanguage.isUrdu, onClick = {
+                    AppLanguage.isUrdu = true
+                    prefs.edit().putBoolean("app_urdu", true).apply()
+                }, label = { Text("اردو") })
+                FilterChip(selected = !AppLanguage.isUrdu, onClick = {
+                    AppLanguage.isUrdu = false
+                    prefs.edit().putBoolean("app_urdu", false).apply()
+                }, label = { Text("English") })
+            }
+        }
+        SettingsSectionTitle(uiText("Bluetooth"))
         Card(onClick = onBluetoothClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Bluetooth printer", fontWeight = FontWeight.Bold)
+                    Text(uiText("Bluetooth printer"), fontWeight = FontWeight.Bold)
                     Text(BixolonPrinterManager.connectedName?.let { "Connected: $it" } ?: "Printer is not connected.", color = Color.Gray, fontSize = 13.sp)
                 }
-                Text("Open", color = Blue)
+                Text(uiText("Open"), color = Blue)
             }
         }
 
-        SettingsSectionTitle("Label settings")
-        SettingsValueRow("size width (mm)", width, { width = it.filter(Char::isDigit).take(3) }, "30")
-        SettingsValueRow("size height (mm)", height, { height = it.filter(Char::isDigit).take(3) }, "19")
-        SettingsChoiceRow("direction", direction, listOf("Top to bottom", "Bottom to top", "Left to right", "Right to left")) { direction = it }
+        SettingsSectionTitle(uiText("Label settings"))
+        SettingsValueRow(uiText("size width (mm)"), width, { width = it.filter(Char::isDigit).take(3) }, "30")
+        SettingsValueRow(uiText("size height (mm)"), height, { height = it.filter(Char::isDigit).take(3) }, "19")
+        SettingsChoiceRow(uiText("direction"), direction, listOf("Top to bottom", "Bottom to top", "Left to right", "Right to left")) { direction = it }
 
-        SettingsSectionTitle("Print options")
-        SettingsValueRow("copies", copies, { copies = it.filter(Char::isDigit).take(3) }, "1")
-        SettingsValueRow("sets", sets, { sets = it.filter(Char::isDigit).take(3) }, "1")
-        SettingsChoiceRow("speed (ips)", speed, listOf("2.5", "3.0", "4.0", "5.0", "6.0")) { speed = it }
-        SettingsValueRow("printing density", density, { density = it.filter(Char::isDigit).take(2) }, "14")
+        SettingsSectionTitle(uiText("Print options"))
+        SettingsValueRow(uiText("copies"), copies, { copies = it.filter(Char::isDigit).take(3) }, "1")
+        SettingsValueRow(uiText("sets"), sets, { sets = it.filter(Char::isDigit).take(3) }, "1")
+        SettingsChoiceRow(uiText("speed (ips)"), speed, listOf("2.5", "3.0", "4.0", "5.0", "6.0")) { speed = it }
+        SettingsValueRow(uiText("printing density"), density, { density = it.filter(Char::isDigit).take(2) }, "14")
 
-        SettingsSectionTitle("Advanced printing options")
-        SettingsChoiceRow("Sensor Type", sensor, listOf("Direct Thermal", "Thermal Transfer")) { sensor = it }
-        SettingsChoiceRow("Media Type", media, listOf("GAP", "Black Mark", "Continuous")) { media = it }
-        SettingsValueRow("Margin (left:right)", margin, { margin = it.filter { ch -> ch.isDigit() || ch == ':' }.take(9) }, "0:0")
-        SettingsValueRow("Printer offset", printerOffset, { printerOffset = it.filter { ch -> ch.isDigit() || ch == '-' }.take(5) }, "1")
-        SettingsValueRow("Tear-off/cutter offset", tearOffset, { tearOffset = it.filter { ch -> ch.isDigit() || ch == '-' }.take(5) }, "1")
-        SettingsValueRow("Auto Counting", autoCounting, { autoCounting = it.filter(Char::isDigit).take(3) }, "1")
-        SettingsChoiceRow("cutting option", cutting, listOf("Tear off", "Cut", "None")) { cutting = it }
-        SettingsChoiceRow("Connection option", keepConnection, listOf("Enable keep connection", "Disable keep connection")) { keepConnection = it }
+        SettingsSectionTitle(uiText("Advanced printing options"))
+        SettingsChoiceRow(uiText("Sensor Type"), sensor, listOf("Direct Thermal", "Thermal Transfer")) { sensor = it }
+        SettingsChoiceRow(uiText("Media Type"), media, listOf("GAP", "Black Mark", "Continuous")) { media = it }
+        SettingsValueRow(uiText("Margin (left:right)"), margin, { margin = it.filter { ch -> ch.isDigit() || ch == ':' }.take(9) }, "0:0")
+        SettingsValueRow(uiText("Printer offset"), printerOffset, { printerOffset = it.filter { ch -> ch.isDigit() || ch == '-' }.take(5) }, "1")
+        SettingsValueRow(uiText("Tear-off/cutter offset"), tearOffset, { tearOffset = it.filter { ch -> ch.isDigit() || ch == '-' }.take(5) }, "1")
+        SettingsValueRow(uiText("Auto Counting"), autoCounting, { autoCounting = it.filter(Char::isDigit).take(3) }, "1")
+        SettingsChoiceRow(uiText("cutting option"), cutting, listOf("Tear off", "Cut", "None")) { cutting = it }
+        SettingsChoiceRow(uiText("Connection option"), keepConnection, listOf("Enable keep connection", "Disable keep connection")) { keepConnection = it }
 
         Button(onClick = {
             val valid = (width.toIntOrNull() ?: 0) in 1..200 &&
@@ -419,16 +438,16 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
                 (margin.count { it == ':' } == 1)
             if (valid) {
                 persist()
-                Toast.makeText(context, "Printer settings saved", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, uiText("Printer settings saved"), Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(context, "Please check the entered values", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, uiText("Please check the entered values"), Toast.LENGTH_SHORT).show()
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save settings") }
-        if (saved) Text("Settings saved on this device", color = Color(0xFF15803D), fontSize = 12.sp)
-            SettingsSectionTitle("About")
+        }, modifier = Modifier.fillMaxWidth()) { Text(uiText("Save settings")) }
+        if (saved) Text(uiText("Settings saved on this device"), color = Color(0xFF15803D), fontSize = 12.sp)
+            SettingsSectionTitle(uiText("About"))
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Developed by Ameer Bin Meer", color = Color(0xFF17233D), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(uiText("Developed by Ameer Bin Meer"), color = Color(0xFF17233D), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Divider(color = Color(0xFFE0E0E0))
                     Text("Ameer Bin Meer", modifier = Modifier.fillMaxWidth(), color = Color(0xFF17233D), fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Row(
@@ -442,7 +461,7 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
                     }
                     Divider(color = Color(0xFFE0E0E0))
                     val appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "Unknown"
-                    Text("App Version: $appVersion", color = Color(0xFF555555), fontSize = 14.sp)
+                    Text(uiText("App Version: $appVersion"), color = Color(0xFF555555), fontSize = 14.sp)
                 }
             }
         }
@@ -482,8 +501,8 @@ private fun SettingsSectionTitle(title: String) {
 @Composable
 private fun SettingsValueRow(title: String, value: String, onValueChange: (String) -> Unit, placeholder: String) {
     Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, modifier = Modifier.weight(1f), color = Color(0xFF555555), fontSize = 15.sp)
-        OutlinedTextField(value = value, onValueChange = onValueChange, modifier = Modifier.width(132.dp), singleLine = true, placeholder = { Text(placeholder) })
+        Text(uiText(title), modifier = Modifier.weight(1f), color = Color(0xFF555555), fontSize = 15.sp)
+        OutlinedTextField(value = value, onValueChange = onValueChange, modifier = Modifier.width(132.dp), singleLine = true, placeholder = { Text(uiText(placeholder)) })
     }
 }
 
@@ -495,11 +514,11 @@ private fun SettingsChoiceRow(title: String, value: String, options: List<String
             Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, modifier = Modifier.weight(1f), color = Color(0xFF555555), fontSize = 15.sp)
-            TextButton(onClick = { expanded = true }) { Text(value, color = Color(0xFF555555)) }
+            Text(uiText(title), modifier = Modifier.weight(1f), color = Color(0xFF555555), fontSize = 15.sp)
+            TextButton(onClick = { expanded = true }) { Text(uiText(value), color = Color(0xFF555555)) }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 options.forEach { option ->
-                    DropdownMenuItem(text = { Text(option) }, onClick = { onSelected(option); expanded = false })
+                    DropdownMenuItem(text = { Text(uiText(option)) }, onClick = { onSelected(option); expanded = false })
                 }
             }
         }
