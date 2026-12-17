@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +61,12 @@ fun LabelStickerApp() {
     var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
     var showPrinterDialog by remember { mutableStateOf(false) }
     var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
+
+    LaunchedEffect(Unit) {
+        Thread {
+            try { BixolonPrinterManager.reconnectSaved(context) } catch (_: Exception) { }
+        }.start()
+    }
 
     BackHandler(enabled = showDesigner || showSaved || showSettings || showDefaults) {
         if (showDesigner) {
