@@ -1,6 +1,13 @@
 package com.labelsticker.app
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,7 +20,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
@@ -31,7 +37,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 
 @Composable
-fun AiStickerScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
+fun AiStickerScreen(onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var productName by remember { mutableStateOf("") }
     var mrp by remember { mutableStateOf("") }
@@ -46,7 +52,7 @@ fun AiStickerScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
     val todayDigits = remember { java.text.SimpleDateFormat("ddMMyy", java.util.Locale.US).format(java.util.Date()) }
     val sizes = listOf("30 × 19 mm", "38 × 28 mm", "50 × 50 mm", "Custom")
     val dimensions = selectedDimensions(selectedSize, customWidth, customHeight)
-    val barcodeBitmap = remember(generatedLabel?.barcodeValue) { generatedLabel?.barcodeValue?.let { makeAiBarcodePreview(it) } }
+    val stickerBitmap = remember(generatedLabel) { generatedLabel?.let { renderAiStickerImage(it) } }
 
     if (showPrinterPicker) {
         PrinterConnectionDialog(
@@ -155,17 +161,14 @@ fun AiStickerScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
             generatedLabel?.let { label ->
                 Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(label.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black, maxLines = 2)
-                        Text(label.secondText.orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                        barcodeBitmap?.let {
-                            Image(bitmap = it.asImageBitmap(), contentDescription = uiText("Barcode preview"), modifier = Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 18.dp), contentScale = ContentScale.FillBounds)
+                        stickerBitmap?.let { bitmap ->
+                            Image(bitmap = bitmap.asImageBitmap(), contentDescription = uiText("Sticker image preview"), modifier = Modifier.fillMaxWidth().aspectRatio(label.width.toFloat() / label.height.toFloat()), contentScale = ContentScale.Fit)
                         }
-                        Text(todayDigits.toList().joinToString(" ") + cost.toList().joinToString(" ", prefix = " "), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                         Text(uiText("Preview • $selectedSize"), color = Color.Gray, fontSize = 10.sp)
                     }
                 }
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
                             if (printing) return@OutlinedButton
@@ -189,22 +192,22 @@ fun AiStickerScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
                         Text(uiText(if (printing) "Printing" else "Print"), fontSize = 10.sp, maxLines = 1)
                     }
                     OutlinedButton(
-                        onClick = { LabelStorage.save(context, label); Toast.makeText(context, uiText("Sticker saved"), Toast.LENGTH_SHORT).show() },
+                        onClick = {
+                            try {
+                                val bitmap = stickerBitmap ?: renderAiStickerImage(label)
+                                saveAiStickerImage(context, bitmap)
+                                LabelStorage.save(context, label)
+                                Toast.makeText(context, uiText("Sticker image saved to gallery"), Toast.LENGTH_LONG).show()
+                            } catch (e: Exception) {
+                                Toast.makeText(context, uiText("Image save failed: ${e.message}"), Toast.LENGTH_LONG).show()
+                            }
+                        },
                         modifier = Modifier.weight(1f).height(46.dp),
                         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(2.dp))
                         Text(uiText("Save"), fontSize = 10.sp, maxLines = 1)
-                    }
-                    OutlinedButton(
-                        onClick = { onEdit(label) },
-                        modifier = Modifier.weight(1f).height(46.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
-                    ) {
-                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(2.dp))
-                        Text(uiText("Editor"), fontSize = 10.sp, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { clearForm() },
@@ -218,6 +221,83 @@ fun AiStickerScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
                 }
             }
         }
+    }
+}
+
+private fun renderAiStickerImage(label: SavedLabel): Bitmap {
+    val dpi = 203f
+    val w = (label.width / 25.4f * dpi).toInt().coerceAtLeast(1)
+    val h = (label.height / 25.4f * dpi).toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(android.graphics.Color.WHITE)
+    fun centered(text: String, size: Float, y: Float, bold: Boolean = true) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK
+            textAlign = Paint.Align.CENTER
+            textSize = size * dpi / 160f
+            typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        }
+        while (p.measureText(text) > w * 0.90f && p.textSize > 7f) p.textSize -= 1f
+        canvas.drawText(text, w / 2f, y, p)
+    }
+    val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.BLACK; textAlign = Paint.Align.CENTER
+        textSize = (label.fontSize * dpi / 160f).coerceIn(12f, h * 0.24f)
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+    }
+    while (titlePaint.measureText(label.text) > w * 0.90f && titlePaint.textSize > 8f) titlePaint.textSize -= 1f
+    canvas.drawText(label.text, w / 2f, h * 0.18f - titlePaint.ascent() / 2f, titlePaint)
+    val mrpPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.BLACK; textAlign = Paint.Align.CENTER
+        textSize = (label.secondFontSize * dpi / 160f).coerceIn(10f, h * 0.18f)
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+    }
+    while (mrpPaint.measureText(label.secondText.orEmpty()) > w * 0.90f && mrpPaint.textSize > 7f) mrpPaint.textSize -= 1f
+    canvas.drawText(label.secondText.orEmpty(), w / 2f, h * 0.34f - mrpPaint.ascent() / 2f, mrpPaint)
+    label.barcodeValue?.takeIf { it.isNotBlank() }?.let { value ->
+        val bw = (w * 0.88f).toInt().coerceAtLeast(40)
+        val bh = (h * 0.30f).toInt().coerceAtLeast(25)
+        val matrix = MultiFormatWriter().encode(value, BarcodeFormat.CODE_128, bw, bh, hashMapOf(EncodeHintType.MARGIN to 1))
+        val code = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+        for (x in 0 until matrix.width) for (y in 0 until matrix.height) code.setPixel(x, y, if (matrix[x,y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        canvas.drawBitmap(code, (w-code.width)/2f, h*0.43f, null)
+        code.recycle()
+    }
+    val formula = DesignObject.decode(label.extraObjectsJson).firstOrNull { it.type == "TEXT" }?.text.orEmpty()
+    if (formula.isNotBlank()) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK; textAlign = Paint.Align.CENTER
+            textSize = (15f * dpi / 160f).coerceAtLeast(8f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val target = w * 0.88f
+        val measured = p.measureText(formula).coerceAtLeast(1f)
+        p.textScaleX = target / measured
+        val baseline = h * 0.88f
+        canvas.drawText(formula, w / 2f, baseline, p)
+    }
+    return bitmap
+}
+
+private fun saveAiStickerImage(context: android.content.Context, bitmap: Bitmap) {
+    val name = "AI_Sticker_${System.currentTimeMillis()}.png"
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Sticker Print Pro")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+    }
+    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        ?: throw IllegalStateException("Could not create image file")
+    context.contentResolver.openOutputStream(uri)?.use { output ->
+        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) throw IllegalStateException("Could not write PNG image")
+    } ?: throw IllegalStateException("Could not open image file")
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+        context.contentResolver.update(uri, done, null, null)
     }
 }
 

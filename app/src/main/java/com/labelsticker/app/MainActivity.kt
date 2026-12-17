@@ -145,7 +145,7 @@ fun LabelStickerApp() {
             )
         }
         if (showAiStickers) {
-            AiStickerScreen(onBack = { showAiStickers = false }, onEdit = { label -> editingLabel = label; showAiStickers = false; showDesigner = true })
+            AiStickerScreen(onBack = { showAiStickers = false })
         } else if (showSettings) {
             SettingsScreen(
                 onBack = { showSettings = false },
@@ -184,10 +184,10 @@ fun LabelStickerApp() {
                             colors = navColors
                         )
                         NavigationBarItem(
-                            selected = true,
-                            onClick = { showDesigner = true },
-                            icon = { Icon(Icons.Default.Add, contentDescription = uiText("Plus"), modifier = Modifier.size(32.dp)) },
-                            label = { Text(uiText("Plus"), fontWeight = FontWeight.Bold) },
+                            selected = showAiStickers,
+                            onClick = { showAiStickers = true },
+                            icon = { Icon(Icons.Default.AutoAwesome, contentDescription = uiText("AI Sticker"), modifier = Modifier.size(27.dp)) },
+                            label = { Text(uiText("AI Sticker"), fontWeight = FontWeight.Bold) },
                             colors = navColors
                         )
                         NavigationBarItem(
@@ -245,21 +245,22 @@ fun LabelStickerApp() {
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QuickCard(
-                            title = uiText("My Stickers"),
-                            icon = { Icon(Icons.Default.FolderOpen, null, tint = Blue, modifier = Modifier.size(30.dp)) },
+                            title = uiText("AI Sticker"),
+                            icon = { Icon(Icons.Default.AutoAwesome, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
-                        ) { showSaved = true }
+                        ) { showAiStickers = true }
 
                         QuickCard(
                             title = uiText("Recent Labels"),
                             icon = { Icon(Icons.Default.History, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
                         ) { showRecent = true }
+
                         QuickCard(
-                            title = uiText("AI Sticker"),
-                            icon = { Icon(Icons.Default.AutoAwesome, null, tint = Blue, modifier = Modifier.size(26.dp)) },
+                            title = uiText("My Stickers"),
+                            icon = { Icon(Icons.Default.FolderOpen, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
-                        ) { showAiStickers = true }
+                        ) { showSaved = true }
                     }
 
                     Card(
