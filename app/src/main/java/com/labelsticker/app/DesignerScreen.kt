@@ -102,6 +102,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var extraObjects by remember(initialLabel) { mutableStateOf(DesignObject.decode(initialLabel?.extraObjectsJson)) }
     var selectedExtraId by remember { mutableStateOf<String?>(null) }
     var addingExtraImage by remember { mutableStateOf(false) }
+    var showClearConfirm by remember { mutableStateOf(false) }
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
@@ -120,6 +121,16 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     }
     val qrBitmap = remember(qrValue) { makeCodeBitmap(qrValue, true) }
     val barcodeBitmap = remember(barcodeValue) { makeCodeBitmap(barcodeValue, false) }
+    fun moveSelected(dx: Float, dy: Float) {
+        when (selectedObject) {
+            "EXTRA_TEXT", "EXTRA_IMAGE" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(offsetX = (it.offsetX + dx).coerceIn(-1f, 1f), offsetY = (it.offsetY + dy).coerceIn(-1f, 1f)) else it }
+            "IMAGE" -> { imageOffsetX = (imageOffsetX + dx).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + dy).coerceIn(-1f, 1f) }
+            "TEXT" -> { textOffsetX = (textOffsetX + dx).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dy).coerceIn(-1f, 1f) }
+            "TEXT2" -> { secondOffsetX = (secondOffsetX + dx).coerceIn(-1f, 1f); secondOffsetY = (secondOffsetY + dy).coerceIn(-1f, 1f) }
+            "QR" -> { qrOffsetX = (qrOffsetX + dx).coerceIn(-1f, 1f); qrOffsetY = (qrOffsetY + dy).coerceIn(-1f, 1f) }
+            "BARCODE" -> { barcodeOffsetX = (barcodeOffsetX + dx).coerceIn(-1f, 1f); barcodeOffsetY = (barcodeOffsetY + dy).coerceIn(-1f, 1f) }
+        }
+    }
     val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, null, null, secondLabelText, secondFontSize, secondBold, secondOffsetX, secondOffsetY, qrValue.takeIf { it.isNotBlank() }, qrScale, qrOffsetX, qrOffsetY, barcodeValue.takeIf { it.isNotBlank() }, barcodeScale, barcodeOffsetX, barcodeOffsetY, frameStyle, DesignObject.encode(extraObjects))
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -150,10 +161,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 val previewWidth = minOf(maxWidth, (width * (160f / 25.4f)).dp)
                                 Box(Modifier.width(previewWidth).aspectRatio(safeRatio).background(Color.White, RoundedCornerShape(6.dp)).then(if (frameStyle > 0) Modifier.border(if (frameStyle == 3) 3.dp else 1.dp, Color.Black, RoundedCornerShape(4.dp)) else Modifier), contentAlignment = Alignment.Center) {
-                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "Label image", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "IMAGE" }) }.graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
-                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT" }, onDoubleTap = { selectedObject = "TEXT"; showTextEditor = true }) }.graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
+                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "Label image", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "IMAGE"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "IMAGE"; selectedExtraId = null }) { change, drag -> change.consume(); imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "IMAGE") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
+                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT"; selectedExtraId = null }, onDoubleTap = { selectedObject = "TEXT"; selectedExtraId = null; showTextEditor = true }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "TEXT"; selectedExtraId = null }) { change, drag -> change.consume(); textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "TEXT") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
                                 if (secondLabelText.isNotBlank()) {
-                                    Text(secondLabelText, color = Color(0xFF17233D), fontSize = secondFontSize.sp, fontWeight = if (secondBold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT2" }, onDoubleTap = { selectedObject = "TEXT2"; showTextEditor = true }) }.graphicsLayer { translationX = secondOffsetX * size.width; translationY = secondOffsetY * size.height })
+                                    Text(secondLabelText, color = Color(0xFF17233D), fontSize = secondFontSize.sp, fontWeight = if (secondBold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT2"; selectedExtraId = null }, onDoubleTap = { selectedObject = "TEXT2"; selectedExtraId = null; showTextEditor = true }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "TEXT2"; selectedExtraId = null }) { change, drag -> change.consume(); secondOffsetX = (secondOffsetX + drag.x / size.width).coerceIn(-1f, 1f); secondOffsetY = (secondOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "TEXT2") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { translationX = secondOffsetX * size.width; translationY = secondOffsetY * size.height })
                                 }
                                 if (qrBitmap != null) Image(qrBitmap!!.asImageBitmap(), contentDescription = "QR Code", contentScale = ContentScale.Fit, modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * 45).dp, y = (qrOffsetY * 45).dp).size(76.dp * qrScale))
                                 if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = "Barcode", contentScale = ContentScale.Fit, modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * 45).dp, y = (barcodeOffsetY * 45).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale))
@@ -222,6 +233,13 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             },
             confirmButton = { TextButton(onClick = { showInsertMenu = false }) { Text("Cancel") } }
         )
+    }
+
+    if (showClearConfirm) {
+        AlertDialog(onDismissRequest = { showClearConfirm = false }, title = { Text("Clear all objects?") },
+            text = { Text("This will remove all text, images, QR codes and barcodes from this design.") },
+            confirmButton = { TextButton(onClick = { labelText = ""; secondLabelText = ""; imageUri = null; qrValue = ""; barcodeValue = ""; extraObjects = emptyList(); selectedExtraId = null; selectedObject = "TEXT"; showClearConfirm = false }) { Text("Clear all") } },
+            dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Cancel") } })
     }
 
     if (showTextEditor) {
@@ -421,58 +439,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         .clip(RoundedCornerShape(5.dp))
                         .background(Color.White)
                         .then(Modifier.background(Color.Transparent, RoundedCornerShape(5.dp)))
-                        .pointerInput(selectedObject) {
-                            detectDragGestures { change, drag ->
-                                change.consume()
-                                if (selectedObject == "EXTRA_TEXT" || selectedObject == "EXTRA_IMAGE") {
-                                    extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it }
-                                } else if (selectedObject == "IMAGE" && imageUri != null) {
-                                    imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
-                                    imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
-                                } else if (selectedObject == "TEXT2") {
-                                    secondOffsetX = (secondOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
-                                    secondOffsetY = (secondOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
-                                } else if (selectedObject == "TEXT") {
-                                    textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
-                                    textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
-                                } else if (selectedObject == "QR") {
-                                    qrOffsetX = (qrOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
-                                    qrOffsetY = (qrOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
-                                } else if (selectedObject == "BARCODE") {
-                                    barcodeOffsetX = (barcodeOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
-                                    barcodeOffsetY = (barcodeOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
-                                }
-                            }
-                        }
-                        .pointerInput(selectedObject) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                if (selectedObject == "EXTRA_IMAGE") {
-                                    extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(scale = (it.scale * zoom).coerceIn(0.2f, 4f)) else it }
-                                } else if (selectedObject == "EXTRA_TEXT") {
-                                    extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(fontSize = (it.fontSize * zoom).coerceIn(10f, 60f)) else it }
-                                } else if (selectedObject == "IMAGE" && imageUri != null) {
-                                    imageScale = (imageScale * zoom).coerceIn(1f, 4f)
-                                    imageOffsetX = (imageOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
-                                    imageOffsetY = (imageOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
-                                } else if (selectedObject == "TEXT2") {
-                                    secondFontSize = (secondFontSize * zoom).coerceIn(10f, 60f)
-                                    secondOffsetX = (secondOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
-                                    secondOffsetY = (secondOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
-                                } else if (selectedObject == "TEXT") {
-                                    fontSize = (fontSize * zoom).coerceIn(10f, 60f)
-                                    textOffsetX = (textOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
-                                    textOffsetY = (textOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
-                                } else if (selectedObject == "QR") {
-                                    qrScale = (qrScale * zoom).coerceIn(0.3f, 4f)
-                                    qrOffsetX = (qrOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
-                                    qrOffsetY = (qrOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
-                                } else if (selectedObject == "BARCODE") {
-                                    barcodeScale = (barcodeScale * zoom).coerceIn(0.3f, 4f)
-                                    barcodeOffsetX = (barcodeOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
-                                    barcodeOffsetY = (barcodeOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
-                                }
-                            }
-                        },
+                        ,
                     contentAlignment = Alignment.Center
                 ) {
                     if (labelImage != null) {
@@ -501,10 +468,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     )
                     extraObjects.forEach { obj ->
                         if (obj.type == "TEXT") {
-                            Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }, onDoubleTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }) }.graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height })
+                            Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }, onDoubleTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }) }.pointerInput(obj.id) { detectDragGestures(onDragStart = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }.then(if (selectedObject == "EXTRA_TEXT" && selectedExtraId == obj.id) Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height })
                         } else if (obj.type == "IMAGE" && obj.imageUri != null) {
                             val extraBitmap = remember(obj.imageUri) { try { context.contentResolver.openInputStream(android.net.Uri.parse(obj.imageUri))?.use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null } }
-                            if (extraBitmap != null) Image(extraBitmap.asImageBitmap(), contentDescription = "Extra sticker image", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) }.graphicsLayer { scaleX = obj.scale; scaleY = obj.scale; translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height })
+                            if (extraBitmap != null) Image(extraBitmap.asImageBitmap(), contentDescription = "Extra sticker image", contentScale = ContentScale.Fit, modifier = Modifier.size(72.dp * obj.scale).pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) }.pointerInput(obj.id) { detectDragGestures(onDragStart = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }.then(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { scaleX = 1f; scaleY = 1f; translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height })
                         }
                     }
                     if (secondLabelText.isNotBlank()) {
@@ -522,9 +489,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         )
                     }
                     if (qrBitmap != null) Image(qrBitmap!!.asImageBitmap(), contentDescription = "QR Code", contentScale = ContentScale.Fit,
-                        modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * stickerWidth.value).dp, y = (qrOffsetY * stickerHeight.value).dp).size(76.dp * qrScale).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "QR" }) })
+                        modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * stickerWidth.value).dp, y = (qrOffsetY * stickerHeight.value).dp).size(76.dp * qrScale).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "QR"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "QR"; selectedExtraId = null }) { change, drag -> change.consume(); qrOffsetX = (qrOffsetX + drag.x / size.width).coerceIn(-1f, 1f); qrOffsetY = (qrOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "QR") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier))
                     if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = "Barcode", contentScale = ContentScale.Fit,
-                        modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * stickerWidth.value).dp, y = (barcodeOffsetY * stickerHeight.value).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "BARCODE" }) })
+                        modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * stickerWidth.value).dp, y = (barcodeOffsetY * stickerHeight.value).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "BARCODE"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "BARCODE"; selectedExtraId = null }) { change, drag -> change.consume(); barcodeOffsetX = (barcodeOffsetX + drag.x / size.width).coerceIn(-1f, 1f); barcodeOffsetY = (barcodeOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "BARCODE") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier))
                 }
                 androidx.compose.foundation.Canvas(
                     Modifier.width(stickerWidth).height(stickerHeight)
@@ -556,15 +523,18 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     } }, valueRange = if (selectedObject == "IMAGE") 1f..4f else if (selectedObject == "EXTRA_IMAGE") 0.2f..4f else if (selectedObject.startsWith("TEXT")) 0.45f..2.7f else 0.3f..4f, modifier = Modifier.weight(1f))
                     Text("${(scaleValue * 100).toInt()}%", fontSize = 11.sp, modifier = Modifier.width(38.dp), textAlign = TextAlign.End)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY = (imageOffsetY - 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetY = (textOffsetY - 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetY = (secondOffsetY - 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetY = (qrOffsetY - 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetY = (barcodeOffsetY - 0.04f).coerceIn(-1f, 1f); "EXTRA_TEXT", "EXTRA_IMAGE" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(offsetY = (it.offsetY - 0.04f).coerceIn(-1f, 1f)) else it } } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↑") }
-                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX = (imageOffsetX - 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetX = (textOffsetX - 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetX = (secondOffsetX - 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetX = (qrOffsetX - 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetX = (barcodeOffsetX - 0.04f).coerceIn(-1f, 1f); "EXTRA_TEXT", "EXTRA_IMAGE" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(offsetX = (it.offsetX - 0.04f).coerceIn(-1f, 1f)) else it } } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("←") }
-                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX = (imageOffsetX + 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetX = (textOffsetX + 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetX = (secondOffsetX + 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetX = (qrOffsetX + 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetX = (barcodeOffsetX + 0.04f).coerceIn(-1f, 1f); "EXTRA_TEXT", "EXTRA_IMAGE" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(offsetX = (it.offsetX + 0.04f).coerceIn(-1f, 1f)) else it } } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("→") }
-                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY = (imageOffsetY + 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetY = (textOffsetY + 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetY = (secondOffsetY + 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetY = (qrOffsetY + 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetY = (barcodeOffsetY + 0.04f).coerceIn(-1f, 1f); "EXTRA_TEXT", "EXTRA_IMAGE" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(offsetY = (it.offsetY + 0.04f).coerceIn(-1f, 1f)) else it } } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↓") }
-                    IconButton(onClick = { selectedExtraId?.let { id -> extraObjects.firstOrNull { it.id == id }?.let { item -> val copy = item.copy(id = java.util.UUID.randomUUID().toString(), offsetX = (item.offsetX + 0.05f).coerceIn(-1f, 1f), offsetY = (item.offsetY + 0.05f).coerceIn(-1f, 1f)); extraObjects = extraObjects + copy; selectedExtraId = copy.id } } }) { Icon(Icons.Default.ContentCopy, contentDescription = "Duplicate") }
-                    IconButton(onClick = { if (selectedObject == "EXTRA_TEXT") showTextEditor = true else if (selectedObject == "EXTRA_IMAGE") showImageEditor = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit") }
-                    IconButton(onClick = { selectedExtraId?.let { id -> extraObjects = extraObjects.filterNot { it.id == id }; selectedExtraId = null; selectedObject = "TEXT" } }) { Icon(Icons.Default.Delete, contentDescription = "Delete") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { moveSelected(-0.04f, 0f) }, modifier = Modifier.size(46.dp).background(Color(0xFFF1EDFF), RoundedCornerShape(50)).border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(50))) { Text("←", fontSize = 23.sp, color = Color(0xFF5525D5)) }
+                    IconButton(onClick = { moveSelected(0.04f, 0f) }, modifier = Modifier.size(46.dp).background(Color(0xFFF1EDFF), RoundedCornerShape(50)).border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(50))) { Text("→", fontSize = 23.sp, color = Color(0xFF5525D5)) }
+                    IconButton(onClick = { moveSelected(0f, -0.04f) }, modifier = Modifier.size(46.dp).background(Color(0xFFF1EDFF), RoundedCornerShape(50)).border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(50))) { Text("↑", fontSize = 23.sp, color = Color(0xFF5525D5)) }
+                    IconButton(onClick = { moveSelected(0f, 0.04f) }, modifier = Modifier.size(46.dp).background(Color(0xFFF1EDFF), RoundedCornerShape(50)).border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(50))) { Text("↓", fontSize = 23.sp, color = Color(0xFF5525D5)) }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { selectedExtraId?.let { id -> extraObjects.firstOrNull { it.id == id }?.let { item -> val copy = item.copy(id = java.util.UUID.randomUUID().toString(), offsetX = (item.offsetX + 0.05f).coerceIn(-1f, 1f), offsetY = (item.offsetY + 0.05f).coerceIn(-1f, 1f)); extraObjects = extraObjects + copy; selectedExtraId = copy.id } } }, modifier = Modifier.size(46.dp).background(Color(0xFFF1EDFF), RoundedCornerShape(50)).border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(50))) { Icon(Icons.Default.ContentCopy, contentDescription = "Duplicate", tint = Color(0xFF5525D5)) }
+                    IconButton(onClick = { showClearConfirm = true }, modifier = Modifier.size(46.dp).background(Color(0xFFF1EDFF), RoundedCornerShape(50)).border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(50))) { Text("×", fontSize = 25.sp, color = Color(0xFF5525D5)) }
+                    IconButton(onClick = { if (selectedObject == "EXTRA_TEXT" || selectedObject == "TEXT" || selectedObject == "TEXT2") showTextEditor = true else if (selectedObject == "EXTRA_IMAGE" || selectedObject == "IMAGE") showImageEditor = true else if (selectedObject == "QR" || selectedObject == "BARCODE") { codeType = selectedObject; codeValue = if (selectedObject == "QR") qrValue else barcodeValue; showCodeEditor = true } }, modifier = Modifier.size(46.dp).background(Color(0xFFF1EDFF), RoundedCornerShape(50)).border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(50))) { Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color(0xFF5525D5)) }
+                    IconButton(onClick = { selectedExtraId?.let { id -> extraObjects = extraObjects.filterNot { it.id == id }; selectedExtraId = null; selectedObject = "TEXT" } }, modifier = Modifier.size(46.dp).background(Color(0xFFF1EDFF), RoundedCornerShape(50)).border(1.dp, Color(0xFFB9A6F2), RoundedCornerShape(50))) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFF5525D5)) }
+                }}
             }
         }
 
