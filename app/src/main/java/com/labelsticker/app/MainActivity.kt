@@ -36,8 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Blue = Color(0xFF1765E8)
-private val LightBlue = Color(0xFFEAF2FF)
+private val Blue = Color(0xFF239ED0)
+private val LightBlue = Color(0xFFEAF6FC)
 private val PageColor = Color(0xFFF7F9FD)
 
 class MainActivity : ComponentActivity() {
