@@ -25,7 +25,15 @@ data class SavedLabel(
     val secondFontSize: Float = 22f,
     val secondBold: Boolean = true,
     val secondOffsetX: Float = 0f,
-    val secondOffsetY: Float = 0f
+    val secondOffsetY: Float = 0f,
+    val qrValue: String? = null,
+    val qrScale: Float = 1f,
+    val qrOffsetX: Float = 0f,
+    val qrOffsetY: Float = 0f,
+    val barcodeValue: String? = null,
+    val barcodeScale: Float = 1f,
+    val barcodeOffsetX: Float = 0f,
+    val barcodeOffsetY: Float = 0f
 )
 
 object LabelStorage {
@@ -59,7 +67,15 @@ object LabelStorage {
                     secondFontSize = item.optDouble("secondFontSize", 22.0).toFloat(),
                     secondBold = item.optBoolean("secondBold", true),
                     secondOffsetX = item.optDouble("secondOffsetX", 0.0).toFloat(),
-                    secondOffsetY = item.optDouble("secondOffsetY", 0.0).toFloat()
+                    secondOffsetY = item.optDouble("secondOffsetY", 0.0).toFloat(),
+                    qrValue = item.optString("qrValue").takeIf { it.isNotBlank() && it != "null" },
+                    qrScale = item.optDouble("qrScale", 1.0).toFloat(),
+                    qrOffsetX = item.optDouble("qrOffsetX", 0.0).toFloat(),
+                    qrOffsetY = item.optDouble("qrOffsetY", 0.0).toFloat(),
+                    barcodeValue = item.optString("barcodeValue").takeIf { it.isNotBlank() && it != "null" },
+                    barcodeScale = item.optDouble("barcodeScale", 1.0).toFloat(),
+                    barcodeOffsetX = item.optDouble("barcodeOffsetX", 0.0).toFloat(),
+                    barcodeOffsetY = item.optDouble("barcodeOffsetY", 0.0).toFloat()
                 )
             }.sortedByDescending { it.id }
         } catch (_: Exception) {
