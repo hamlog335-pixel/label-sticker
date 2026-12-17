@@ -556,6 +556,33 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     )
                 }
                 if (overflowKeys.isNotEmpty()) Text("OBJECT OUTSIDE LABEL", color = Color.Red, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).background(Color.White.copy(alpha = 0.85f)))
+
+                // Quick edit control for the currently selected sticker object.
+                if (selectedObject in listOf("TEXT", "TEXT2", "IMAGE", "QR", "BARCODE", "EXTRA_TEXT", "EXTRA_IMAGE")) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp),
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFF5525D5),
+                        shadowElevation = 5.dp
+                    ) {
+                        IconButton(
+                            onClick = {
+                                when (selectedObject) {
+                                    "TEXT", "TEXT2", "EXTRA_TEXT" -> showTextEditor = true
+                                    "IMAGE", "EXTRA_IMAGE" -> showImageEditor = true
+                                    "QR", "BARCODE" -> {
+                                        codeType = selectedObject
+                                        codeValue = if (selectedObject == "QR") qrValue else barcodeValue
+                                        showCodeEditor = true
+                                    }
+                                }
+                            },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit selected object", tint = Color.White)
+                        }
+                    }
+                }
             }
         }
 
