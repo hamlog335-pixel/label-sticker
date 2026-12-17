@@ -63,6 +63,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var imageOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageOffsetY ?: 0f) }
     var labelImage by remember(imageUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var showPrintPreview by remember { mutableStateOf(false) }
+    var showPrinterPicker by remember { mutableStateOf(false) }
     var quantityText by remember { mutableStateOf("1") }
     var printing by remember { mutableStateOf(false) }
     var frameStyle by remember(initialLabel) { mutableIntStateOf(initialLabel?.frameStyle ?: 0) }
@@ -99,10 +100,14 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
 
     BackHandler(enabled = showPrintPreview) { showPrintPreview = false }
 
+    if (showPrinterPicker) {
+        PrinterConnectionDialog(onDismiss = { showPrinterPicker = false }, onConnected = { showPrinterPicker = false; Toast.makeText(context, "پرنٹر منسلک ہوگیا: $it", Toast.LENGTH_SHORT).show() })
+    }
+
     if (showPrintPreview) {
         AlertDialog(
             onDismissRequest = { if (!printing) showPrintPreview = false },
-            title = { Row(verticalAlignment = Alignment.CenterVertically) { Text("پرنٹ سے پہلے جائزہ", modifier = Modifier.weight(1f)); IconButton(onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) { Toast.makeText(context, "بلو ٹوتھ سیٹنگ نہیں کھل سکی", Toast.LENGTH_SHORT).show() } }) { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth") } } },
+            title = { Row(verticalAlignment = Alignment.CenterVertically) { Text("پرنٹ سے پہلے جائزہ", modifier = Modifier.weight(1f)); IconButton(onClick = { showPrinterPicker = true }) { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth") } } },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
