@@ -334,7 +334,15 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showInsertMenu = false }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF63D4FF))) { Text("Close", fontWeight = FontWeight.SemiBold) }
+                OutlinedButton(
+                    onClick = { showInsertMenu = false },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF239ED0)),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF239ED0)),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
+                ) {
+                    Text("Close", fontWeight = FontWeight.Bold)
+                }
             }
         )
     }
