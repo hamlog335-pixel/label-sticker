@@ -231,10 +231,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val editingSecond = selectedObject == "TEXT2"
+                    val editingExtra = extraObjects.firstOrNull { it.id == selectedExtraId }
                     OutlinedTextField(
-                        value = if (editingSecond) secondLabelText else labelText,
-                        onValueChange = { if (editingSecond) secondLabelText = it else labelText = it },
-                        label = { Text(if (editingSecond) "Second text" else "First text") },
+                        value = editingExtra?.text ?: if (editingSecond) secondLabelText else labelText,
+                        onValueChange = { v -> if (editingExtra != null) extraObjects = extraObjects.map { if (it.id == editingExtra.id) it.copy(text = v) else it } else if (editingSecond) secondLabelText = v else labelText = v },
+                        label = { Text(if (editingExtra != null) "Text" else if (editingSecond) "Second text" else "First text") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text("Size: ${(if (editingSecond) secondFontSize else fontSize).toInt()}")
@@ -492,6 +493,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             translationY = textOffsetY * size.height
                         }
                     )
+                    extraObjects.filter { it.type == "TEXT" }.forEach { obj ->
+                        Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }, onDoubleTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }) }.graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height })
+                    }
                     if (secondLabelText.isNotBlank()) {
                         Text(
                             secondLabelText,
@@ -524,7 +528,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
 
 
-        if (selectedObject in listOf("TEXT", "TEXT2", "IMAGE", "QR", "BARCODE")) {
+        if (selectedObject in listOf("TEXT", "TEXT2", "IMAGE", "QR", "BARCODE", "EXTRA_TEXT", "EXTRA_IMAGE")) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Size", modifier = Modifier.width(42.dp), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
@@ -565,7 +569,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     if (width !in 1..200 || height !in 1..200) {
                         Toast.makeText(context, "Size must be between 1 and 200 mm", Toast.LENGTH_SHORT).show()
                     } else {
-                        LabelStorage.save(context, currentLabel)
+                        LabelStorage.save(context, currentLabel.copy(extraObjectsJson = DesignObject.encode(extraObjects)))
                         context.getSharedPreferences("label_sticker_designs", 0).edit()
                             .putString("last_text", labelText).putInt("last_width", width)
                             .putInt("last_height", height).putFloat("last_font_size", fontSize)
