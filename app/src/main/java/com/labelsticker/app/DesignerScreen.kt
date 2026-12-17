@@ -242,9 +242,14 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = { updateSelected { it.copy(rotation = it.rotation - 15f) } }, modifier = Modifier.weight(1f)) { Text("گھمائیں") }
-                OutlinedButton(onClick = { updateSelected { it.copy(flipX = !it.flipX) } }, modifier = Modifier.weight(1f)) { Text("آئینہ") }
-                OutlinedButton(onClick = { updateSelected { it.copy(layer = (elements.maxOfOrNull { v -> v.layer } ?: 0) + 1) } }, modifier = Modifier.weight(1f)) { Text("آگے لائیں") }
+                OutlinedButton(onClick = { updateSelected { it.copy(flipX = !it.flipX) } }, modifier = Modifier.weight(1f)) { Text("افقی آئینہ") }
+                OutlinedButton(onClick = { updateSelected { it.copy(flipY = !it.flipY) } }, modifier = Modifier.weight(1f)) { Text("عمودی آئینہ") }
             }
+            Text("چوڑائی")
+            Slider(value = selectedElement.width.coerceIn(.05f, 1f), onValueChange = { v -> updateSelected { it.copy(width = v) } }, valueRange = .05f..1f)
+            Text("اونچائی")
+            Slider(value = selectedElement.height.coerceIn(.05f, 1f), onValueChange = { v -> updateSelected { it.copy(height = v) } }, valueRange = .05f..1f)
+            OutlinedButton(onClick = { updateSelected { it.copy(layer = (elements.maxOfOrNull { v -> v.layer } ?: 0) + 1) } }, modifier = Modifier.fillMaxWidth()) { Text("منتخب چیز کو آگے لائیں") }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("متن کا سائز", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
