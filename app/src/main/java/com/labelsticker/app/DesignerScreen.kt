@@ -365,7 +365,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     OutlinedTextField(
                         value = editingExtra?.text ?: if (editingSecond) secondLabelText else labelText,
                         onValueChange = { v -> if (editingExtra != null) extraObjects = extraObjects.map { if (it.id == editingExtra.id) it.copy(text = v) else it } else if (editingSecond) secondLabelText = v else labelText = v },
-                        label = { Text(if (editingExtra != null) "Text" else if (editingSecond) "Second text" else "First text") },
+                        label = { Text(uiText(if (editingExtra != null) "Text" else if (editingSecond) "Second text" else "First text")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(uiText("Size: ${(if (editingSecond) secondFontSize else fontSize).toInt()}"))
@@ -515,7 +515,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = uiText("Back"), tint = Color.White) }
-            Text(if (initialLabel == null) "Sticker Maker" else "Edit Sticker", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(uiText(if (initialLabel == null) "Sticker Maker" else "Edit Sticker"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Spacer(Modifier.weight(1f))
         }
         Row(
