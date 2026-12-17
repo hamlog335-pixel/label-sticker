@@ -214,7 +214,12 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             if (target != null) {
                 elements = elements.map { if (it.id == target.id) it.copy(content = value) else it }
                 if (target.type == ElementType.TEXT) labelText = value
-            } else labelText = value
+            } else {
+                labelText = value
+                val item = LabelElement(type = ElementType.TEXT, content = value, layer = (elements.maxOfOrNull { it.layer } ?: 0) + 1)
+                elements = elements + item
+                selectedElementId = item.id
+            }
         }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں متن یا کوڈ لکھیں") })
         Text("اشیاء", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
