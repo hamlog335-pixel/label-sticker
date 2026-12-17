@@ -38,8 +38,19 @@ object BixolonPrinterManager {
     fun isConnected(): Boolean = try { printer?.isConnected() == true } catch (_: Exception) { false }
 
     fun findPaired(context: android.content.Context): List<BluetoothDevice> {
-        val sdk = printer ?: BixolonLabelPrinter(context.applicationContext).also { printer = it }
-        return sdk.findBluetoothPrinters().toList()
+        val adapter = BluetoothAdapter.getDefaultAdapter()
+            ?: throw IllegalStateException("اس فون میں بلوٹوتھ دستیاب نہیں ہے۔")
+        if (!adapter.isEnabled) throw IllegalStateException("براہِ کرم فون کا بلوٹوتھ آن کریں۔")
+        return try {
+            val sdk = printer ?: BixolonLabelPrinter(context.applicationContext).also { printer = it }
+            sdk.findBluetoothPrinters().toList()
+        } catch (e: SecurityException) {
+            throw IllegalStateException("بلو ٹوتھ کی اجازت درکار ہے۔", e)
+        } catch (e: Exception) {
+            throw IllegalStateException("قریب کوئی پرنٹر نہیں ملا۔ بلوٹوتھ اور پرنٹر چیک کریں۔", e)
+        } catch (e: LinkageError) {
+            throw IllegalStateException("پرنٹر سروس عارضی طور پر دستیاب نہیں۔", e)
+        }
     }
 
     fun reconnectSaved(context: android.content.Context): Boolean {
@@ -50,8 +61,15 @@ object BixolonPrinterManager {
     }
 
     fun connect(context: android.content.Context, device: BluetoothDevice): Boolean {
-        val sdk = BixolonLabelPrinter(context.applicationContext)
-        val result = sdk.connect(device.address)
+        val sdk = try {
+            BixolonLabelPrinter(context.applicationContext).also { it.connect(device.address) }
+        } catch (e: SecurityException) {
+            throw IllegalStateException("بلو ٹوتھ کی اجازت درکار ہے۔", e)
+        } catch (e: Exception) {
+            throw IllegalStateException("پرنٹر سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔", e)
+        } catch (e: LinkageError) {
+            throw IllegalStateException("پرنٹر سروس میں مسئلہ ہے۔", e)
+        }
         if (sdk.isConnected()) {
             printer?.disconnect()
             printer = sdk
@@ -59,7 +77,7 @@ object BixolonPrinterManager {
             context.getSharedPreferences("label_sticker_designs", 0).edit().putString("printer_address", device.address).apply()
             return true
         }
-        throw IllegalStateException(result.ifBlank { "Could not connect to printer" })
+        throw IllegalStateException("پرنٹر سے رابطہ قائم نہیں ہو سکا۔ پرنٹر آن ہے یا نہیں چیک کریں۔")
     }
 
     fun printLabel(context: android.content.Context, label: SavedLabel, copies: Int = 1): String {
@@ -330,9 +348,9 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
         error = null
         try {
             devices = BixolonPrinterManager.findPaired(context)
-            if (devices.isEmpty()) error = "No paired printer found. Pair the printer in your phone Bluetooth settings first."
+            if (devices.isEmpty()) error = "قریب کوئی جوڑا ہوا بلوٹوتھ پرنٹر موجود نہیں۔ فون کی بلوٹوتھ سیٹنگز میں پرنٹر جوڑیں۔"
         } catch (e: Exception) {
-            error = e.message ?: "Could not find printer"
+            error = e.message ?: "پرنٹر تلاش نہیں ہو سکا۔ بلوٹوتھ اور پرنٹر چیک کریں۔"
         }
         loading = false
     }
@@ -340,7 +358,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) scan() else error = "Bluetooth permission is required"
+        if (granted) scan() else error = "بلو ٹوتھ استعمال کرنے کی اجازت درکار ہے۔"
     }
 
     LaunchedEffect(Unit) {
@@ -395,7 +413,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                                     }
                                 } catch (e: Exception) {
                                     loading = false
-                                    error = e.message ?: "Connection failed"
+                                    error = e.message ?: "پرنٹر سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -419,7 +437,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
             }
         },
         confirmButton = {
-            TextButton(onClick = { scan() }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF63D4FF))) { Text("Search Again", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
+            TextButton(onClick = { scan() }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF63D4FF))) { Text("دوبارہ تلاش کریں", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFAFC4DA))) { Text("Close") }
