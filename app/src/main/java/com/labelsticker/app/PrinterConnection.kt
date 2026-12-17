@@ -98,23 +98,63 @@ object BixolonPrinterManager {
     }
 
     fun connect(context: android.content.Context, device: BluetoothDevice): Boolean {
+        // BIXOLON connects asynchronously. Wait for its connection event instead of
+        // checking isConnected() immediately after calling connect().
+        val connectedEvent = java.util.concurrent.atomic.AtomicBoolean(false)
+        val stateChanged = java.util.concurrent.CountDownLatch(1)
+        val callback = android.os.Handler(android.os.Looper.getMainLooper()) { message ->
+            if (message.what == BixolonLabelPrinter.MESSAGE_STATE_CHANGE) {
+                when (message.arg1) {
+                    BixolonLabelPrinter.STATE_CONNECTED -> {
+                        connectedEvent.set(true)
+                        stateChanged.countDown()
+                    }
+                    BixolonLabelPrinter.STATE_NONE -> stateChanged.countDown()
+                }
+            }
+            true
+        }
         val sdk = try {
-            BixolonLabelPrinter(context.applicationContext).also { it.connect(device.address) }
+            BixolonLabelPrinter(context.applicationContext, callback, null).also {
+                it.connect(device.address)
+            }
         } catch (e: SecurityException) {
-            throw IllegalStateException("Bluetooth permission is required.", e)
+            throw IllegalStateException("Bluetooth permission is required. Allow Nearby devices access.", e)
         } catch (e: Exception) {
-            throw IllegalStateException("Could not connect to the printer.", e)
+            throw IllegalStateException("Could not start printer connection: ${e.message ?: "unknown error"}", e)
         } catch (e: LinkageError) {
             throw IllegalStateException("There is a problem with the printer service.", e)
         }
-        if (sdk.isConnected()) {
-            printer?.disconnect()
+
+        try {
+            val deadline = System.currentTimeMillis() + 15_000L
+            while (System.currentTimeMillis() < deadline) {
+                if (connectedEvent.get() && sdk.isConnected()) break
+                if (sdk.isConnected()) {
+                    connectedEvent.set(true)
+                    break
+                }
+                if (stateChanged.count == 0L && !connectedEvent.get()) {
+                    throw IllegalStateException("Printer rejected the Bluetooth connection. Check that it is paired and switched on.")
+                }
+                Thread.sleep(250L)
+            }
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw IllegalStateException("Printer connection was interrupted.", e)
+        } catch (e: SecurityException) {
+            throw IllegalStateException("Bluetooth permission is required. Allow Nearby devices access.", e)
+        }
+
+        if (connectedEvent.get() && sdk.isConnected()) {
+            try { printer?.disconnect() } catch (_: Exception) {}
             printer = sdk
             connectedName = try { device.name ?: device.address } catch (_: SecurityException) { device.address }
             context.getSharedPreferences("label_sticker_designs", 0).edit().putString("printer_address", device.address).apply()
             return true
         }
-        throw IllegalStateException("Could not connect to the printer.")
+        try { sdk.disconnect() } catch (_: Exception) {}
+        throw IllegalStateException("Printer did not respond within 15 seconds. Make sure it is paired in phone Bluetooth settings and turned on.")
     }
 
     fun printLabel(context: android.content.Context, label: SavedLabel, copies: Int = 1): String {
