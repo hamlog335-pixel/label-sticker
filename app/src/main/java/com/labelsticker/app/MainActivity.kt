@@ -273,7 +273,7 @@ fun LabelStickerApp() {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(uiText("Printer Status"), fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
                                 Text(
-                                    printerName?.let { "Connected: $it" } ?: uiText("Printer not connected"),
+                                    printerName?.let { uiText("Connected: $it") } ?: uiText("Printer not connected"),
                                     fontSize = 13.sp,
                                     color = Color.Gray
                                 )
@@ -401,7 +401,7 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(uiText("Bluetooth printer"), fontWeight = FontWeight.Bold)
-                    Text(BixolonPrinterManager.connectedName?.let { "Connected: $it" } ?: "Printer is not connected.", color = Color.Gray, fontSize = 13.sp)
+                    Text(uiText(BixolonPrinterManager.connectedName?.let { "Connected: $it" } ?: "Printer is not connected."), color = Color.Gray, fontSize = 13.sp)
                 }
                 Text(uiText("Open"), color = Blue)
             }
@@ -487,7 +487,7 @@ private fun SocialMediaButton(
                 }
             }
         }
-        Text(label, color = Color(0xFF555555), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(uiText(label), color = Color(0xFF555555), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
