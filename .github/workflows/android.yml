@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/ten-sticker-updates
+      - feature/sticker-editor-preserve-original
   workflow_dispatch:
 
 concurrency:
