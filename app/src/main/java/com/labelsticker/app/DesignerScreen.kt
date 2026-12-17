@@ -85,29 +85,29 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var customHeight by remember(initialLabel) { mutableStateOf(initialLabel?.height?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19).toString()) }
     var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "") }
     var secondLabelText by remember(initialLabel) { mutableStateOf(initialLabel?.secondText ?: "") }
-    var secondFontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondFontSize ?: 22f) }
+    var secondFontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondFontSize ?: 14f) }
     var secondBold by remember(initialLabel) { mutableStateOf(initialLabel?.secondBold ?: true) }
     var secondOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondOffsetX ?: 0f) }
-    var secondOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondOffsetY ?: 0f) }
-    var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
+    var secondOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondOffsetY ?: -0.18f) }
+    var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 16f) }
     var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
     var imageUri by remember(initialLabel) { mutableStateOf(initialLabel?.imageUri) }
     var imageScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageScale ?: 1f) }
     var imageOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageOffsetX ?: 0f) }
     var imageOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageOffsetY ?: 0f) }
     var textOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetX ?: 0f) }
-    var textOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetY ?: 0f) }
+    var textOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetY ?: -0.40f) }
     var fontFamily by remember(initialLabel) { mutableStateOf(initialLabel?.fontFamily ?: "Sans") }
     var codeType by remember { mutableStateOf("QR") }
     var codeValue by remember { mutableStateOf("") }
     var qrValue by remember(initialLabel) { mutableStateOf(initialLabel?.qrValue ?: initialLabel?.codeValue?.takeIf { initialLabel.codeType == "QR" } ?: "") }
     var barcodeValue by remember(initialLabel) { mutableStateOf(initialLabel?.barcodeValue ?: initialLabel?.codeValue?.takeIf { initialLabel.codeType == "BARCODE" } ?: "") }
-    var qrScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.qrScale ?: 1f) }
+    var qrScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.qrScale ?: 0.55f) }
     var qrOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.qrOffsetX ?: 0f) }
-    var qrOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.qrOffsetY ?: 0f) }
-    var barcodeScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeScale ?: 1f) }
+    var qrOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.qrOffsetY ?: 0.06f) }
+    var barcodeScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeScale ?: 0.75f) }
     var barcodeOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeOffsetX ?: 0f) }
-    var barcodeOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeOffsetY ?: 0f) }
+    var barcodeOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeOffsetY ?: 0.38f) }
     var labelImage by remember(imageUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var showPrintPreview by remember { mutableStateOf(false) }
     var showPrinterPicker by remember { mutableStateOf(false) }
@@ -304,7 +304,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             onClick = {
                                 showInsertMenu = false
                                 when (item) {
-                                    "Text" -> { val item = DesignObject(type = "TEXT"); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
+                                    "Text" -> { val nextTextIndex = extraObjects.count { it.type == "TEXT" }; val item = DesignObject(type = "TEXT", fontSize = 14f, offsetY = (0.62f - nextTextIndex * 0.14f).coerceAtLeast(-0.55f)); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
                                     "Image" -> { addingExtraImage = true; galleryLauncher.launch(arrayOf("image/*")) }
                                     "Barcode" -> { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
                                     "QR Code" -> { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
