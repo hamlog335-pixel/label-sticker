@@ -50,7 +50,9 @@ fun LabelStickerApp() {
     val context = LocalContext.current
     var showDesigner by remember { mutableStateOf(false) }
     var showSaved by remember { mutableStateOf(false) }
-    var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }\n    var showPrinterDialog by remember { mutableStateOf(false) }\n    var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
+    var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
+    var showPrinterDialog by remember { mutableStateOf(false) }
+    var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
 
     MaterialTheme(
         colorScheme = lightColorScheme(
@@ -59,7 +61,17 @@ fun LabelStickerApp() {
             surface = Color.White
         )
     ) {
-        if (showPrinterDialog) {\n            PrinterConnectionDialog(\n                onDismiss = { showPrinterDialog = false },\n                onConnected = { name -> printerName = name; showPrinterDialog = false; Toast.makeText(context, "پرنٹر منسلک ہوگیا: $name", Toast.LENGTH_SHORT).show() }\n            )\n        }\n        if (showSaved) {
+        if (showPrinterDialog) {
+            PrinterConnectionDialog(
+                onDismiss = { showPrinterDialog = false },
+                onConnected = { name ->
+                    printerName = name
+                    showPrinterDialog = false
+                    Toast.makeText(context, "پرنٹر منسلک ہوگیا: $name", Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
+        if (showSaved) {
             SavedDesignsScreen(onBack = { showSaved = false }, onEdit = { label -> editingLabel = label; showSaved = false; showDesigner = true })
         } else if (showDesigner) {
             DesignerScreen(onBack = { showDesigner = false; editingLabel = null }, initialLabel = editingLabel)
