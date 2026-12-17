@@ -57,6 +57,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var imageScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageScale ?: 1f) }
     var imageOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageOffsetX ?: 0f) }
     var imageOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageOffsetY ?: 0f) }
+    var textOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetX ?: 0f) }
+    var textOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetY ?: 0f) }
+    var fontFamily by remember(initialLabel) { mutableStateOf(initialLabel?.fontFamily ?: "Sans") }
+    var codeType by remember(initialLabel) { mutableStateOf(initialLabel?.codeType) }
+    var codeValue by remember(initialLabel) { mutableStateOf(initialLabel?.codeValue ?: "") }
     var labelImage by remember(imageUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var showPrintPreview by remember { mutableStateOf(false) }
     var quantityText by remember { mutableStateOf("1") }
@@ -66,7 +71,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY)
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, codeType, codeValue.takeIf { codeType != null && it.isNotBlank() })
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -95,7 +100,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
                                 if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
-                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp))
+                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
                             }
                         }
                     }
@@ -132,7 +137,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).clip(RoundedCornerShape(8.dp)).background(colors[selectedColor], RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                     if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", modifier = Modifier.fillMaxSize())
-                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
+                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
                 }
             }
         }
@@ -170,6 +175,15 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             TextButton(onClick = { imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f }) { Text("تصویر کی جگہ بحال کریں") }
             TextButton(onClick = { imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f }) { Text("تصویر ہٹا دیں") }
         }
+        Text("بارکوڈ یا کیو آر کوڈ", fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { codeType = if (codeType == "BARCODE") null else "BARCODE" }, modifier = Modifier.weight(1f)) { Text(if (codeType == "BARCODE") "بارکوڈ منتخب ہے" else "بارکوڈ") }
+            OutlinedButton(onClick = { codeType = if (codeType == "QR") null else "QR" }, modifier = Modifier.weight(1f)) { Text(if (codeType == "QR") "کیو آر منتخب ہے" else "کیو آر کوڈ") }
+        }
+        if (codeType != null) {
+            OutlinedTextField(value = codeValue, onValueChange = { codeValue = it.take(500) }, modifier = Modifier.fillMaxWidth(), label = { Text("کوڈ میں شامل کرنے کے لیے متن یا نمبر") }, singleLine = true)
+            Text("کوڈ اسٹیکر پر خودکار طور پر تیار ہوگا۔", color = Color.Gray, fontSize = 12.sp)
+        }
         Text("اپنا متن لکھیں", fontWeight = FontWeight.Bold)
         OutlinedTextField(value = labelText, onValueChange = { labelText = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,6 +192,16 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
         Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 10f..40f)
         Row(verticalAlignment = Alignment.CenterVertically) { Text("موٹا متن", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium); Switch(checked = bold, onCheckedChange = { bold = it }) }
+        Text("فونٹ")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Sans", "Serif", "Mono").forEach { family ->
+                FilterChip(selected = fontFamily == family, onClick = { fontFamily = family }, label = { Text(family) })
+            }
+        }
+        Text("متن دائیں بائیں")
+        Slider(value = textOffsetX, onValueChange = { textOffsetX = it }, valueRange = -1f..1f)
+        Text("متن اوپر نیچے")
+        Slider(value = textOffsetY, onValueChange = { textOffsetY = it }, valueRange = -1f..1f)
         Text("پس منظر کا رنگ", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             colors.forEachIndexed { index, color -> FilterChip(selected = selectedColor == index, onClick = { selectedColor = index }, label = { Text(names[index], fontSize = 11.sp) }, leadingIcon = { Box(Modifier.size(13.dp).background(color, RoundedCornerShape(50))) }) }
