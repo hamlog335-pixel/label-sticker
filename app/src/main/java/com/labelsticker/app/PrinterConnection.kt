@@ -437,10 +437,21 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
             }
         },
         confirmButton = {
-            TextButton(onClick = { scan() }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF239ED0))) { Text("دوبارہ تلاش کریں", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
+            Button(
+                onClick = { scan() },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF239ED0), contentColor = Color.White)
+            ) {
+                Text("Search", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF60758A))) { Text("Close") }
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF60758A)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB8C9D6))
+            ) { Text("Close", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
         }
     )
 }
