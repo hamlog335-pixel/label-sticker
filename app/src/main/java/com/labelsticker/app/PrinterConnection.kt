@@ -64,6 +64,8 @@ object BixolonPrinterManager {
             4 -> { framePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(8f, 6f), 0f); canvas.drawRect(3f, 3f, widthDots - 3f, heightDots - 3f, framePaint) }
             5 -> { val c = minOf(widthDots, heightDots) * 0.12f; canvas.drawLine(2f, 2f, c, 2f, framePaint); canvas.drawLine(2f, 2f, 2f, c, framePaint); canvas.drawLine(widthDots-2f, 2f, widthDots-c, 2f, framePaint); canvas.drawLine(widthDots-2f, 2f, widthDots-2f, c, framePaint); canvas.drawLine(2f, heightDots-2f, c, heightDots-2f, framePaint); canvas.drawLine(2f, heightDots-2f, 2f, heightDots-c, framePaint); canvas.drawLine(widthDots-2f, heightDots-2f, widthDots-c, heightDots-2f, framePaint); canvas.drawLine(widthDots-2f, heightDots-2f, widthDots-2f, heightDots-c, framePaint) }
         }
+        canvas.save()
+        canvas.clipRect(0f, 0f, widthDots.toFloat(), heightDots.toFloat())
         label.resolvedElements().forEach { element ->
             val centerX = widthDots * element.x.coerceIn(0f, 1f)
             val centerY = heightDots * element.y.coerceIn(0f, 1f)
@@ -124,6 +126,7 @@ object BixolonPrinterManager {
             }
             canvas.restore()
         }
+        canvas.restore()
         // Draw the selected frame last so artwork and text cannot cover it.
         val finalFramePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(23, 35, 61)
