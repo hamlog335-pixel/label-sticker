@@ -101,11 +101,11 @@ object BixolonPrinterManager {
         val sdk = try {
             BixolonLabelPrinter(context.applicationContext).also { it.connect(device.address) }
         } catch (e: SecurityException) {
-            throw IllegalStateException("بلو ٹوتھ کی اجازت درکار ہے۔", e)
+            throw IllegalStateException("Bluetooth permission is required.", e)
         } catch (e: Exception) {
             throw IllegalStateException("Could not connect to the printer.", e)
         } catch (e: LinkageError) {
-            throw IllegalStateException("پرنٹر سروس میں مسئلہ ہے۔", e)
+            throw IllegalStateException("There is a problem with the printer service.", e)
         }
         if (sdk.isConnected()) {
             printer?.disconnect()
