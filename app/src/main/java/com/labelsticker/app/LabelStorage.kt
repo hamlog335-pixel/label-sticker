@@ -119,6 +119,11 @@ object LabelStorage {
                 put("fontFamily", item.fontFamily)
                 put("codeType", item.codeType)
                 put("codeValue", item.codeValue)
+                put("secondText", item.secondText)
+                put("secondFontSize", item.secondFontSize.toDouble())
+                put("secondBold", item.secondBold)
+                put("secondOffsetX", item.secondOffsetX.toDouble())
+                put("secondOffsetY", item.secondOffsetY.toDouble())
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
