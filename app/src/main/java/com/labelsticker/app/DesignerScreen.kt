@@ -493,7 +493,6 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             translationX = canvasPanX
                             translationY = canvasPanY
                         }
-                        .clip(RoundedCornerShape(5.dp))
                         .background(Color.White)
                         .pointerInput(Unit) {
                             detectTapGestures(onTap = {
