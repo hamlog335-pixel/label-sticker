@@ -241,18 +241,49 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         )
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color(0xFF1765E8)) }
-            Text(if (initialLabel == null) "Label Designer" else "Edit Label", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFF4F5FA)),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFF5525D5)).padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White) }
+            Text(if (initialLabel == null) "Sticker Maker" else "Edit Sticker", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { showSizeEditor = true }) { Text("${width} × ${height} mm") }
+            IconButton(onClick = { showInsertMenu = true }) { Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White) }
         }
-        Card(Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Box(Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(onClick = { showSizeEditor = true }, modifier = Modifier.weight(1f)) {
+                Text("$width × $height mm", fontWeight = FontWeight.Bold)
+                Text("  ▾")
+            }
+            FloatingActionButton(
+                onClick = { showInsertMenu = true },
+                modifier = Modifier.size(54.dp),
+                containerColor = Color(0xFF6A35DF),
+                contentColor = Color.White
+            ) { Icon(Icons.Default.Add, contentDescription = "Add text or image") }
+        }
+
+        Box(
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val ratio = safeRatio
+                val stickerWidth = minOf(maxWidth, maxHeight * ratio)
+                val stickerHeight = stickerWidth / ratio
                 Box(
-                    Modifier.fillMaxWidth().aspectRatio(safeRatio).clip(RoundedCornerShape(8.dp))
-                        .background(colors[selectedColor], RoundedCornerShape(8.dp))
+                    Modifier.width(stickerWidth).height(stickerHeight)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(colors[selectedColor])
+                        .then(Modifier.background(Color.Transparent, RoundedCornerShape(5.dp)))
                         .pointerInput(selectedObject) {
                             detectDragGestures { change, drag ->
                                 change.consume()
@@ -280,32 +311,115 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "Label image", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
-                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
+                    if (labelImage != null) {
+                        Image(
+                            labelImage!!.asImageBitmap(),
+                            contentDescription = "Sticker image",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
+                                scaleX = imageScale; scaleY = imageScale
+                                translationX = imageOffsetX * size.width
+                                translationY = imageOffsetY * size.height
+                            }
+                        )
+                    }
+                    Text(
+                        labelText,
+                        color = Color(0xFF17233D),
+                        fontSize = fontSize.sp,
+                        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                        fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif },
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(6.dp).graphicsLayer {
+                            translationX = textOffsetX * size.width
+                            translationY = textOffsetY * size.height
+                        }
+                    )
                     if (codeType != null && codeValue.isNotBlank()) {
-                        Text(if (codeType == "QR") "▦ QR" else "▥ BARCODE", modifier = Modifier.align(Alignment.BottomCenter).padding(4.dp), color = Color.Black, fontSize = 10.sp)
+                        Text(
+                            if (codeType == "QR") "▦ QR" else "▥ BARCODE",
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
+                            color = Color.Black,
+                            fontSize = 10.sp
+                        )
                     }
                 }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = { selectedObject = "TEXT"; showTextEditor = true }, modifier = Modifier.weight(1f)) { Text("Text") }
-            FilledTonalButton(onClick = { if (imageUri != null) { selectedObject = "IMAGE"; showImageEditor = true } else galleryLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) { Text("Image") }
-            FilledTonalButton(onClick = { showSizeEditor = true }, modifier = Modifier.weight(1f)) { Text("Size") }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FloatingActionButton(onClick = { showInsertMenu = true }, modifier = Modifier.size(54.dp)) { Icon(Icons.Default.Add, contentDescription = "Insert object") }
-            Button(onClick = { quantityText = "1"; showPrintPreview = true }, modifier = Modifier.weight(1f).height(52.dp)) {
-                Icon(Icons.Default.Print, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Print")
-            }
-            Button(onClick = {
-                if (width !in 1..200 || height !in 1..200) Toast.makeText(context, "سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", Toast.LENGTH_SHORT).show()
-                else {
-                    LabelStorage.save(context, currentLabel)
-                    context.getSharedPreferences("label_sticker_designs", 0).edit().putString("last_text", labelText).putInt("last_width", width).putInt("last_height", height).putFloat("last_font_size", fontSize).putBoolean("last_bold", bold).putInt("last_color", selectedColor).apply()
-                    Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
+                androidx.compose.foundation.Canvas(
+                    Modifier.width(stickerWidth).height(stickerHeight)
+                ) {
+                    drawRoundRect(
+                        color = Color(0xFF292929),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+                    )
                 }
-            }, modifier = Modifier.weight(1f).height(52.dp)) { Icon(Icons.Default.Check, contentDescription = null); Text("Save") }
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            listOf("Move", "Resize", "Crop", "Delete", "Color").forEach { action ->
+                OutlinedButton(
+                    onClick = {
+                        when (action) {
+                            "Move" -> selectedObject = if (imageUri != null) "IMAGE" else "TEXT"
+                            "Resize" -> {
+                                if (selectedObject == "IMAGE" && imageUri != null) showImageEditor = true
+                                else { selectedObject = "TEXT"; showTextEditor = true }
+                            }
+                            "Crop" -> {
+                                if (imageUri != null) { selectedObject = "IMAGE"; showImageEditor = true }
+                                else galleryLauncher.launch(arrayOf("image/*"))
+                            }
+                            "Delete" -> {
+                                if (selectedObject == "IMAGE" && imageUri != null) {
+                                    imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f
+                                } else if (selectedObject == "CODE") {
+                                    codeType = null; codeValue = ""
+                                } else { labelText = ""; textOffsetX = 0f; textOffsetY = 0f }
+                            }
+                            "Color" -> selectedColor = (selectedColor + 1) % colors.size
+                        }
+                    },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
+                ) { Text(action, fontSize = 10.sp, maxLines = 1) }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = { quantityText = "1"; showPrintPreview = true },
+                modifier = Modifier.weight(1f).height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5B2BD6))
+            ) {
+                Icon(Icons.Default.Print, contentDescription = null)
+                Spacer(Modifier.width(7.dp))
+                Text("Print", fontSize = 17.sp)
+            }
+            OutlinedButton(
+                onClick = {
+                    if (width !in 1..200 || height !in 1..200) {
+                        Toast.makeText(context, "سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", Toast.LENGTH_SHORT).show()
+                    } else {
+                        LabelStorage.save(context, currentLabel)
+                        context.getSharedPreferences("label_sticker_designs", 0).edit()
+                            .putString("last_text", labelText).putInt("last_width", width)
+                            .putInt("last_height", height).putFloat("last_font_size", fontSize)
+                            .putBoolean("last_bold", bold).putInt("last_color", selectedColor).apply()
+                        Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.weight(1f).height(54.dp)
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                Spacer(Modifier.width(7.dp))
+                Text("Save", fontSize = 17.sp)
+            }
         }
     }
 }
