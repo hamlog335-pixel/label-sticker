@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -116,9 +117,9 @@ fun LabelStickerApp() {
                         )
                         NavigationBarItem(
                             selected = false,
-                            onClick = { showSettings = true },
+                            onClick = { showPrinterDialog = true },
                             icon = { Icon(Icons.Default.Bluetooth, null) },
-                            label = { Text("Settings") }
+                            label = { Text("Bluetooth") }
                         )
                     }
                 }
@@ -133,6 +134,9 @@ fun LabelStickerApp() {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Label Sticker", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
                             Text("Design • Customize • Print", fontSize = 12.sp, color = Color.Gray)
+                        }
+                        IconButton(onClick = { showSettings = true }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Blue)
                         }
                     }
 
