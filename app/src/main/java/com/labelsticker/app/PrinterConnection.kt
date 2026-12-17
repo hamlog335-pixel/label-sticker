@@ -47,14 +47,24 @@ object BixolonPrinterManager {
             ?: throw IllegalStateException("اس فون میں بلوٹوتھ دستیاب نہیں ہے۔")
         if (!adapter.isEnabled) throw IllegalStateException("براہِ کرم فون کا بلوٹوتھ آن کریں۔")
         return try {
-            val sdk = printer ?: BixolonLabelPrinter(context.applicationContext).also { printer = it }
-            sdk.findBluetoothPrinters().toList()
+            // Show all Android-paired devices, even when the printer itself is powered off.
+            adapter.bondedDevices?.toList().orEmpty()
+                .filter { device ->
+                    try {
+                        val deviceName = device.name.orEmpty()
+                        deviceName.contains("BIXOLON", ignoreCase = true) ||
+                            deviceName.contains("Sewoo", ignoreCase = true) ||
+                            deviceName.contains("Label", ignoreCase = true) ||
+                            device.address == context.getSharedPreferences("label_sticker_designs", 0)
+                                .getString("printer_address", null)
+                    } catch (_: SecurityException) {
+                        false
+                    }
+                }
         } catch (e: SecurityException) {
             throw IllegalStateException("بلو ٹوتھ کی اجازت درکار ہے۔", e)
         } catch (e: Exception) {
-            throw IllegalStateException("قریب کوئی پرنٹر نہیں ملا۔ بلوٹوتھ اور پرنٹر چیک کریں۔", e)
-        } catch (e: LinkageError) {
-            throw IllegalStateException("پرنٹر سروس عارضی طور پر دستیاب نہیں۔", e)
+            throw IllegalStateException("جوڑے ہوئے پرنٹرز کی فہرست حاصل نہیں ہو سکی۔", e)
         }
     }
 
@@ -359,7 +369,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                     withTimeout(15_000L) { BixolonPrinterManager.findPaired(context) }
                 }
                 devices = found
-                if (devices.isEmpty()) error = "قریب کوئی جوڑا ہوا بلوٹوتھ پرنٹر موجود نہیں۔ فون کی بلوٹوتھ سیٹنگز میں پرنٹر جوڑیں۔"
+                if (devices.isEmpty()) error = "کوئی پیئر شدہ لیبل پرنٹر نہیں ملا۔ فون کی بلوٹوتھ سیٹنگز میں پرنٹر کو Pair کریں۔"
             } catch (e: TimeoutCancellationException) {
                 error = "پرنٹر تلاش کرنے میں وقت لگ گیا۔ بلوٹوتھ چیک کرکے دوبارہ کوشش کریں۔"
             } catch (e: Exception) {
