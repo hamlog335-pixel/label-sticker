@@ -20,7 +20,12 @@ data class SavedLabel(
     val textOffsetY: Float = 0f,
     val fontFamily: String = "Sans",
     val codeType: String? = null,
-    val codeValue: String? = null
+    val codeValue: String? = null,
+    val secondText: String? = null,
+    val secondFontSize: Float = 22f,
+    val secondBold: Boolean = true,
+    val secondOffsetX: Float = 0f,
+    val secondOffsetY: Float = 0f
 )
 
 object LabelStorage {
@@ -49,7 +54,12 @@ object LabelStorage {
                     textOffsetY = item.optDouble("textOffsetY", 0.0).toFloat(),
                     fontFamily = item.optString("fontFamily", "Sans"),
                     codeType = item.optString("codeType").takeIf { it.isNotBlank() && it != "null" },
-                    codeValue = item.optString("codeValue").takeIf { it.isNotBlank() && it != "null" }
+                    codeValue = item.optString("codeValue").takeIf { it.isNotBlank() && it != "null" },
+                    secondText = item.optString("secondText").takeIf { it.isNotBlank() && it != "null" },
+                    secondFontSize = item.optDouble("secondFontSize", 22.0).toFloat(),
+                    secondBold = item.optBoolean("secondBold", true),
+                    secondOffsetX = item.optDouble("secondOffsetX", 0.0).toFloat(),
+                    secondOffsetY = item.optDouble("secondOffsetY", 0.0).toFloat()
                 )
             }.sortedByDescending { it.id }
         } catch (_: Exception) {
@@ -79,6 +89,11 @@ object LabelStorage {
                 put("fontFamily", item.fontFamily)
                 put("codeType", item.codeType)
                 put("codeValue", item.codeValue)
+                put("secondText", item.secondText)
+                put("secondFontSize", item.secondFontSize.toDouble())
+                put("secondBold", item.secondBold)
+                put("secondOffsetX", item.secondOffsetX.toDouble())
+                put("secondOffsetY", item.secondOffsetY.toDouble())
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
