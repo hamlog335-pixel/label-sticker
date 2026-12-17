@@ -127,7 +127,7 @@ fun LabelStickerApp() {
                             unselectedTextColor = Color(0xFF7A8794)
                         )
                         NavigationBarItem(
-                            selected = true,
+                            selected = false,
                             onClick = {},
                             icon = { Icon(Icons.Default.Home, contentDescription = "Home", modifier = Modifier.size(22.dp)) },
                             label = { Text("Home", fontWeight = FontWeight.SemiBold) },
@@ -136,14 +136,14 @@ fun LabelStickerApp() {
                         NavigationBarItem(
                             selected = false,
                             onClick = { showSettings = true },
-                            icon = { Icon(Icons.Default.Menu, contentDescription = "Menu", modifier = Modifier.size(22.dp)) },
-                            label = { Text("Menu", fontWeight = FontWeight.SemiBold) },
+                            icon = { Icon(Icons.Default.Settings, contentDescription = "Settings", modifier = Modifier.size(22.dp)) },
+                            label = { Text("Settings", fontWeight = FontWeight.SemiBold) },
                             colors = navColors
                         )
                         NavigationBarItem(
-                            selected = false,
+                            selected = true,
                             onClick = { showDesigner = true },
-                            icon = { Icon(Icons.Default.Add, contentDescription = "Plus", modifier = Modifier.size(25.dp)) },
+                            icon = { Icon(Icons.Default.Add, contentDescription = "Plus", modifier = Modifier.size(32.dp)) },
                             label = { Text("Plus", fontWeight = FontWeight.Bold) },
                             colors = navColors
                         )
