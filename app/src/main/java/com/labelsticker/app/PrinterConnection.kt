@@ -239,7 +239,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("بلوٹوتھ پرنٹر") },
+        title = { Text("Bluetooth Connection") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (loading) CircularProgressIndicator()
@@ -285,7 +285,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { scan() }) { Text("دوبارہ تلاش کریں") } },
+        confirmButton = { TextButton(onClick = { scan() }) { Text("Search Again") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("بند کریں") } }
     )
 }
