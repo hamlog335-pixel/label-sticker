@@ -76,6 +76,8 @@ fun LabelStickerApp() {
             showSaved = false
         } else if (showSettings) {
             showSettings = false
+        } else if (showDefaults) {
+            showDefaults = false
         }
     }
 
