@@ -385,7 +385,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                     Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(28.dp))
                 }
                 Column {
-                    Text("Bluetooth Connection", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color.White, fontSize = 19.sp)
+                    Text("Bluetooth Connection", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color.Black, fontSize = 19.sp)
                     Text("Choose your paired label printer", color = Color(0xFF60758A), style = MaterialTheme.typography.bodySmall)
                 }
             }
