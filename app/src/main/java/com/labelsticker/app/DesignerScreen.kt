@@ -57,7 +57,6 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
     var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
     var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
-    var selectedColor by remember(initialLabel) { mutableIntStateOf(initialLabel?.colorIndex?.coerceIn(0, 3) ?: 0) }
     var imageUri by remember(initialLabel) { mutableStateOf(initialLabel?.imageUri) }
     var imageScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageScale ?: 1f) }
     var imageOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageOffsetX ?: 0f) }
@@ -77,12 +76,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var showSizeEditor by remember { mutableStateOf(false) }
     var showCodeEditor by remember { mutableStateOf(false) }
     var selectedObject by remember { mutableStateOf("TEXT") }
-    val colors = listOf(Color.White, Color(0xFFFFF3CD), Color(0xFFEAF2FF), Color(0xFFE8F5E9))
-    val names = listOf("سفید", "کریم", "ہلکا نیلا", "ہلکا سبز")
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, codeType, codeValue.takeIf { codeType != null && it.isNotBlank() })
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, codeType, codeValue.takeIf { codeType != null && it.isNotBlank() })
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -109,7 +106,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(Color.White, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
                                 if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
                                 Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
                             }
@@ -145,7 +142,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             title = { Text("Insert Object") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Text", "Image", "Barcode", "QR Code", "Frame", "Sign").forEach { item ->
+                    listOf("Text", "Image", "Barcode", "QR Code", "Sign").forEach { item ->
                         OutlinedButton(
                             onClick = {
                                 showInsertMenu = false
@@ -154,7 +151,6 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                     "Image" -> { selectedObject = "IMAGE"; galleryLauncher.launch(arrayOf("image/*")) }
                                     "Barcode" -> { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
                                     "QR Code" -> { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
-                                    "Frame" -> { selectedColor = (selectedColor + 1) % colors.size }
                                     "Sign" -> { labelText = "✓"; selectedObject = "TEXT"; showTextEditor = true }
                                 }
                             },
@@ -242,7 +238,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xFFF4F5FA)),
+        Modifier.fillMaxSize().background(Color.White),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -282,7 +278,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 Box(
                     Modifier.width(stickerWidth).height(stickerHeight)
                         .clip(RoundedCornerShape(5.dp))
-                        .background(colors[selectedColor])
+                        .background(Color.White)
                         .then(Modifier.background(Color.Transparent, RoundedCornerShape(5.dp)))
                         .pointerInput(selectedObject) {
                             detectDragGestures { change, drag ->
@@ -360,7 +356,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            listOf("Move", "Resize", "Crop", "Delete", "Color").forEach { action ->
+            listOf("Move", "Resize", "Crop", "Delete").forEach { action ->
                 OutlinedButton(
                     onClick = {
                         when (action) {
@@ -380,7 +376,6 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                     codeType = null; codeValue = ""
                                 } else { labelText = ""; textOffsetX = 0f; textOffsetY = 0f }
                             }
-                            "Color" -> selectedColor = (selectedColor + 1) % colors.size
                         }
                     },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -410,7 +405,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         context.getSharedPreferences("label_sticker_designs", 0).edit()
                             .putString("last_text", labelText).putInt("last_width", width)
                             .putInt("last_height", height).putFloat("last_font_size", fontSize)
-                            .putBoolean("last_bold", bold).putInt("last_color", selectedColor).apply()
+                            .putBoolean("last_bold", bold).putInt("last_color", 0).apply()
                         Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
                     }
                 },
