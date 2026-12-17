@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -65,6 +66,21 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         Text("پس منظر کا رنگ", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             colors.forEachIndexed { index, color -> FilterChip(selected = selectedColor == index, onClick = { selectedColor = index }, label = { Text(names[index], fontSize = 11.sp) }, leadingIcon = { Box(Modifier.size(13.dp).background(color, RoundedCornerShape(50))) }) }
+        }
+        Button(onClick = {
+            val label = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, sizes[selectedSize].width, sizes[selectedSize].height, fontSize, bold, selectedColor)
+            Thread {
+                try {
+                    val result = BixolonPrinterManager.printLabel(context, label)
+                    context.mainExecutor.execute { Toast.makeText(context, result, Toast.LENGTH_SHORT).show() }
+                } catch (e: Exception) {
+                    context.mainExecutor.execute { Toast.makeText(context, e.message ?: "پرنٹنگ ناکام", Toast.LENGTH_LONG).show() }
+                }
+            }.start()
+        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
+            Icon(Icons.Default.Print, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("لیبل پرنٹ کریں", fontWeight = FontWeight.Bold)
         }
         Button(onClick = {
             LabelStorage.save(context, SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, sizes[selectedSize].width, sizes[selectedSize].height, fontSize, bold, selectedColor))
