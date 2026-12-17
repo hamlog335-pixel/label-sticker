@@ -134,7 +134,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     val barcodeBitmap = remember(barcodeValue) { makeCodeBitmap(barcodeValue, false) }
     fun moveSelected(dx: Float, dy: Float) {
         when (selectedObject) {
-            "EXTRA_TEXT", "EXTRA_IMAGE" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(offsetX = (it.offsetX + dx).coerceIn(-1f, 1f), offsetY = (it.offsetY + dy).coerceIn(-1f, 1f)) else it }
+            "EXTRA_TEXT", "EXTRA_IMAGE" -> extraObjects = extraObjects.map { if (it.id == selectedExtraId) it.copy(offsetX = (it.offsetX + dx).coerceIn(-0.35f, 0.35f), offsetY = (it.offsetY + dy).coerceIn(-1f, 1f)) else it }
             "IMAGE" -> { imageOffsetX = (imageOffsetX + dx).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + dy).coerceIn(-1f, 1f) }
             "TEXT" -> { textOffsetX = (textOffsetX + dx).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dy).coerceIn(-1f, 1f) }
             "TEXT2" -> { secondOffsetX = (secondOffsetX + dx).coerceIn(-1f, 1f); secondOffsetY = (secondOffsetY + dy).coerceIn(-1f, 1f) }
@@ -170,8 +170,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                val previewWidth = minOf(maxWidth, (width * (160f / 25.4f)).dp)
-                                Box(Modifier.width(previewWidth).aspectRatio(safeRatio).background(Color.White, RoundedCornerShape(6.dp)).then(if (frameStyle > 0) Modifier.border(if (frameStyle == 3) 3.dp else 1.dp, Color.Black, RoundedCornerShape(4.dp)) else Modifier), contentAlignment = Alignment.Center) {
+                                val previewDpPerMm = 210f / 25.4f
+                                val previewHeight = minOf(maxHeight, (height * previewDpPerMm).dp)
+                                val previewWidth = minOf(maxWidth, previewHeight * safeRatio, (width * previewDpPerMm).dp)
+                                Box(Modifier.width(previewWidth).height(previewWidth / safeRatio).clip(RoundedCornerShape(6.dp)).background(Color.White).then(if (frameStyle > 0) Modifier.border(if (frameStyle == 3) 3.dp else 1.dp, Color.Black, RoundedCornerShape(4.dp)) else Modifier), contentAlignment = Alignment.Center) {
 
                                 if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "Label image", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "IMAGE"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "IMAGE"; selectedExtraId = null }) { change, drag -> change.consume(); imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "IMAGE") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
                                 Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT"; selectedExtraId = null }, onDoubleTap = { selectedObject = "TEXT"; selectedExtraId = null; showTextEditor = true }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "TEXT"; selectedExtraId = null }) { change, drag -> change.consume(); textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "TEXT") Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
@@ -201,8 +203,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                                 .trackOverflow("PREVIEW_EXTRA_IMAGE_" + obj.id, updateOverflow))
                                     }
                                 }
-                                StickerGrid(width, height, Modifier.fillMaxSize())
-                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRoundRect(color = if (overflowKeys.isEmpty()) Color(0xFFB58A62) else Color.Red, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())) }
+                                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRoundRect(color = if (overflowKeys.isEmpty()) Color(0xFFB58A62) else Color.Red, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())) }
                                 if (overflowKeys.isNotEmpty()) Text("OBJECT OUTSIDE LABEL", color = Color.Red, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).background(Color.White.copy(alpha = 0.85f)))
                             }
                             }
@@ -467,7 +468,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val ratio = safeRatio
                 // Match the selected physical sticker size at Android's 160 dpi baseline.
-                val dpPerMm = 190f / 25.4f
+                val dpPerMm = 210f / 25.4f
                 val stickerWidth = minOf(maxWidth, maxHeight * ratio, (width * dpPerMm).dp)
                 val stickerHeight = stickerWidth / ratio
                 Box(
@@ -658,27 +659,6 @@ private fun Modifier.trackOverflow(key: String, update: (String, Boolean) -> Uni
             update(key, outside)
         }
     }
-
-@Composable
-private fun StickerGrid(widthMm: Int, heightMm: Int, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.Canvas(modifier) {
-        if (widthMm <= 0 || heightMm <= 0) return@Canvas
-        val gridColor = Color(0xFFECE5DE)
-        val stroke = 0.6.dp.toPx()
-        val stepX = size.width * 5f / widthMm
-        val stepY = size.height * 5f / heightMm
-        var x = stepX
-        while (x < size.width) {
-            drawLine(gridColor, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), stroke)
-            x += stepX
-        }
-        var y = stepY
-        while (y < size.height) {
-            drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), stroke)
-            y += stepY
-        }
-    }
-}
 
 @Composable
 private fun DesignerActionButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
