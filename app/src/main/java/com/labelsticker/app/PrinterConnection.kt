@@ -432,8 +432,8 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                     Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(28.dp))
                 }
                 Column {
-                    Text("Bluetooth Connection", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color.Black, fontSize = 19.sp)
-                    Text("Choose your paired label printer", color = Color(0xFF60758A), style = MaterialTheme.typography.bodySmall)
+                    Text(uiText("Bluetooth Connection"), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color.Black, fontSize = 19.sp)
+                    Text(uiText("Choose your paired label printer"), color = Color(0xFF60758A), style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -441,7 +441,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (loading) CircularProgressIndicator(color = Color(0xFF239ED0))
                 error?.let {
-                    Text(it, color = Color(0xFFFFB4AB), modifier = Modifier.fillMaxWidth().background(Color(0xFF3A2630), RoundedCornerShape(12.dp)).padding(12.dp))
+                    Text(uiText(it), color = Color(0xFFFFB4AB), modifier = Modifier.fillMaxWidth().background(Color(0xFF3A2630), RoundedCornerShape(12.dp)).padding(12.dp))
                 }
                 LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(devices) { device ->
@@ -483,7 +483,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                                     Text(name, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color(0xFF17233D))
                                     Text(device.address, style = MaterialTheme.typography.bodySmall, color = Color(0xFF60758A))
                                 }
-                                Text("Connect", color = Color(0xFF239ED0), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                Text(uiText("Connect"), color = Color(0xFF239ED0), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                             }
                         }
                     }
@@ -496,7 +496,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF239ED0), contentColor = Color.White)
             ) {
-                Text("Search", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(uiText("Search"), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -505,7 +505,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF60758A)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB8C9D6))
-            ) { Text("Close", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
+            ) { Text(uiText("Close"), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
         }
     )
 }
