@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
@@ -55,11 +56,12 @@ fun LabelStickerApp() {
     var showDesigner by remember { mutableStateOf(false) }
     var showSaved by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showDefaults by remember { mutableStateOf(false) }
     var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
     var showPrinterDialog by remember { mutableStateOf(false) }
     var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
 
-    BackHandler(enabled = showDesigner || showSaved || showSettings) {
+    BackHandler(enabled = showDesigner || showSaved || showSettings || showDefaults) {
         if (showDesigner) {
             showDesigner = false
             editingLabel = null
@@ -296,7 +298,7 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("واپس") }
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Blue) }
             Text("Printer settings", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
 
