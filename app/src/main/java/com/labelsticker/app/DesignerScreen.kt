@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -96,6 +99,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var showFrameMenu by remember { mutableStateOf(false) }
     var frameStyle by remember(initialLabel) { mutableIntStateOf(initialLabel?.frameStyle ?: 0) }
     var selectedObject by remember { mutableStateOf("TEXT") }
+    var extraObjects by remember(initialLabel) { mutableStateOf(DesignObject.decode(initialLabel?.extraObjectsJson)) }
+    var selectedExtraId by remember { mutableStateOf<String?>(null) }
+    var addingExtraImage by remember { mutableStateOf(false) }
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
@@ -114,19 +120,14 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     }
     val qrBitmap = remember(qrValue) { makeCodeBitmap(qrValue, true) }
     val barcodeBitmap = remember(barcodeValue) { makeCodeBitmap(barcodeValue, false) }
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, null, null, secondLabelText, secondFontSize, secondBold, secondOffsetX, secondOffsetY, qrValue.takeIf { it.isNotBlank() }, qrScale, qrOffsetX, qrOffsetY, barcodeValue.takeIf { it.isNotBlank() }, barcodeScale, barcodeOffsetX, barcodeOffsetY, frameStyle)
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, null, null, secondLabelText, secondFontSize, secondBold, secondOffsetX, secondOffsetY, qrValue.takeIf { it.isNotBlank() }, qrScale, qrOffsetX, qrOffsetY, barcodeValue.takeIf { it.isNotBlank() }, barcodeScale, barcodeOffsetX, barcodeOffsetY, frameStyle, DesignObject.encode(extraObjects))
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             try {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: Exception) { }
-            imageUri = uri.toString()
-            imageScale = 1f
-            imageOffsetX = 0f
-            imageOffsetY = 0f
-            selectedObject = "IMAGE"
-            showImageEditor = true
+            if (addingExtraImage) { val item = DesignObject(type = "IMAGE", imageUri = uri.toString()); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_IMAGE"; addingExtraImage = false } else { imageUri = uri.toString(); imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f; selectedObject = "IMAGE"; showImageEditor = true }
         }
     }
 
@@ -196,12 +197,12 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             onClick = {
                                 showInsertMenu = false
                                 when (item) {
-                                    "Text" -> { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
-                                    "Image" -> { selectedObject = "IMAGE"; galleryLauncher.launch(arrayOf("image/*")) }
+                                    "Text" -> { val item = DesignObject(type = "TEXT"); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
+                                    "Image" -> { addingExtraImage = true; galleryLauncher.launch(arrayOf("image/*")) }
                                     "Barcode" -> { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
                                     "QR Code" -> { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
-                                    "Sign" -> { labelText = "✓"; selectedObject = "TEXT"; showTextEditor = true }
-                                    "Date" -> { secondLabelText = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date()); selectedObject = "TEXT2" }
+                                    "Sign" -> { val item = DesignObject(type = "TEXT", text = "✓"); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
+                                    "Date" -> { val item = DesignObject(type = "TEXT", text = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date())); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT" }
                                     "Frame" -> { showFrameMenu = true }
                                 }
                             },
@@ -397,10 +398,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            DesignerToolButton("Gallery", Icons.Default.Image, Modifier.weight(1f)) { galleryLauncher.launch(arrayOf("image/*")) }
+            DesignerToolButton("Gallery", Icons.Default.Image, Modifier.weight(1f)) { addingExtraImage = true; galleryLauncher.launch(arrayOf("image/*")) }
             DesignerToolButton("QR Code", Icons.Default.Check, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
             DesignerToolButton("Barcode", Icons.Default.Print, Modifier.weight(1f)) { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
-            DesignerToolButton("Text", Icons.Default.Add, Modifier.weight(1f)) { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
+            DesignerToolButton("Text", Icons.Default.Add, Modifier.weight(1f)) { val item = DesignObject(type = "TEXT"); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
             DesignerToolButton("Add", Icons.Default.Add, Modifier.weight(1f)) { showInsertMenu = true }
         }
 
