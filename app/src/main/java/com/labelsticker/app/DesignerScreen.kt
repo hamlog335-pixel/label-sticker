@@ -279,7 +279,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(30.dp))
                     }
                     Column {
-                        Text("More Tools", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 20.sp)
+                        Text("More Tools", fontWeight = FontWeight.Bold, color = Color(0xFF17233D), fontSize = 20.sp)
                         Text("Choose what to add to your label", fontSize = 12.sp, color = Color(0xFF60758A))
                     }
                 }
@@ -499,7 +499,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color.White),
+        Modifier.fillMaxSize().background(Color(0xFFEAF6FC)),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
