@@ -198,5 +198,7 @@ private val urduTranslations = mapOf(
     "FRAGILE" to "نازک",
     "Handle with care" to "احتیاط سے سنبھالیں",
     "Serif" to "سیرف",
-    "Mono" to "مونو"
+    "Mono" to "مونو",
+    "Bluetooth permission is required." to "بلو ٹوتھ کی اجازت درکار ہے۔",
+    "There is a problem with the printer service." to "پرنٹر سروس میں مسئلہ ہے۔"
 )
