@@ -159,6 +159,7 @@ object LabelStorage {
                 put("barcodeScale", item.barcodeScale.toDouble())
                 put("barcodeOffsetX", item.barcodeOffsetX.toDouble())
                 put("barcodeOffsetY", item.barcodeOffsetY.toDouble())
+                put("frameStyle", item.frameStyle)
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
