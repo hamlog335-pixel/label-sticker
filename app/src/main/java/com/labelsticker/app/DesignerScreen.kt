@@ -235,7 +235,12 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     val copy = item.copy(id = System.nanoTime(), x = (item.x + .04f).coerceAtMost(.95f), y = (item.y + .04f).coerceAtMost(.95f), layer = (elements.maxOfOrNull { it.layer } ?: 0) + 1)
                     elements = elements + copy; selectedElementId = copy.id
                 }) { Text("نقل") }
-                TextButton(onClick = { elements = elements.filterNot { it.id == item.id }; if (selectedElementId == item.id) selectedElementId = elements.firstOrNull()?.id }) { Text("حذف") }
+                TextButton(onClick = {
+                    elements = elements.filterNot { it.id == item.id }
+                    if (item.type == ElementType.TEXT && elements.none { it.type == ElementType.TEXT }) labelText = ""
+                    if (item.type == ElementType.IMAGE && elements.none { it.type == ElementType.IMAGE }) imageUri = null
+                    if (selectedElementId == item.id) selectedElementId = elements.firstOrNull()?.id
+                }) { Text("حذف") }
             }
         }
         if (selectedElement != null) {
