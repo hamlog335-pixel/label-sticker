@@ -262,17 +262,24 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     if (showInsertMenu) {
         AlertDialog(
             onDismissRequest = { showInsertMenu = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = Color(0xFF101B2E),
+            titleContentColor = Color.White,
+            textContentColor = Color(0xFFD7E5F5),
+            tonalElevation = 16.dp,
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(30.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF203D5C)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = Color(0xFF63D4FF), modifier = Modifier.size(30.dp))
+                    }
                     Column {
-                        Text("More Tools", fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
-                        Text("Choose what to add to your label", fontSize = 12.sp, color = Color.Gray)
+                        Text("More Tools", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 20.sp)
+                        Text("Choose what to add to your label", fontSize = 12.sp, color = Color(0xFFAFC4DA))
                     }
                 }
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     listOf("Text", "Image", "Barcode", "QR Code", "Date").forEach { item ->
                         Card(
                             onClick = {
@@ -293,22 +300,24 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD7EDF7)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF6FC))
+                            shape = RoundedCornerShape(18.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF315878)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1B304B))
                         ) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.CalendarMonth; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(27.dp))
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.CalendarMonth; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF63D4FF), modifier = Modifier.size(28.dp))
                                 Spacer(Modifier.width(14.dp))
-                                Text(item, fontWeight = FontWeight.SemiBold, color = Color(0xFF17233D), modifier = Modifier.weight(1f))
-                                Text("›", color = Color(0xFF239ED0), fontSize = 24.sp, fontWeight = FontWeight.Medium)
+                                Text(item, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.weight(1f), fontSize = 15.sp)
+                                Text("›", color = Color(0xFF63D4FF), fontSize = 26.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showInsertMenu = false }) { Text("Cancel") } }
+            confirmButton = {
+                TextButton(onClick = { showInsertMenu = false }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF63D4FF))) { Text("Close", fontWeight = FontWeight.SemiBold) }
+            }
         )
     }
 
