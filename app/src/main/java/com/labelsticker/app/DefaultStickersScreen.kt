@@ -21,7 +21,7 @@ fun DefaultStickersScreen(onBack: () -> Unit, onChoose: (SavedLabel) -> Unit) {
         SavedLabel(0L, "SALE", 30, 19, 24f, true, 1),
         SavedLabel(0L, "THANK YOU", 40, 30, 22f, true, 2),
         SavedLabel(0L, "FRAGILE", 50, 30, 24f, true, 1),
-        SavedLabel(0L, "باریک بینی سے سنبھالیں", 50, 30, 18f, true, 0)
+        SavedLabel(0L, "Handle with care", 50, 30, 18f, true, 0)
     )
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -38,7 +38,7 @@ fun DefaultStickersScreen(onBack: () -> Unit, onChoose: (SavedLabel) -> Unit) {
                             Text(template.text, fontWeight = FontWeight.Bold)
                             Text("${template.width} × ${template.height} mm", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                         }
-                        Text("استعمال کریں", color = Color(0xFF1765E8))
+                        Text("Use", color = Color(0xFF1765E8))
                     }
                 }
             }
