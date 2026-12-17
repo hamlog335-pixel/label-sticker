@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -285,7 +286,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    listOf("Text", "Image", "Barcode", "QR Code", "Date").forEach { item ->
+                    listOf("Text", "Image", "Barcode", "QR Code", "Date", "Save").forEach { item ->
                         Card(
                             onClick = {
                                 showInsertMenu = false
@@ -302,6 +303,18 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                         selectedExtraId = item.id
                                         selectedObject = "EXTRA_TEXT"
                                     }
+                                    "Save" -> {
+                                        if (width !in 1..200 || height !in 1..200) {
+                                            Toast.makeText(context, "Size must be between 1 and 200 mm", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            LabelStorage.save(context, currentLabel.copy(extraObjectsJson = DesignObject.encode(extraObjects)))
+                                            context.getSharedPreferences("label_sticker_designs", 0).edit()
+                                                .putString("last_text", labelText).putInt("last_width", width)
+                                                .putInt("last_height", height).putFloat("last_font_size", fontSize)
+                                                .putBoolean("last_bold", bold).putInt("last_color", 0).apply()
+                                            Toast.makeText(context, "Design saved to Save Folder", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -311,7 +324,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF1B304B))
                         ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.CalendarMonth; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF63D4FF), modifier = Modifier.size(28.dp))
+                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.CalendarMonth; "Save" -> Icons.Default.Save; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF63D4FF), modifier = Modifier.size(28.dp))
                                 Spacer(Modifier.width(14.dp))
                                 Text(item, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.weight(1f), fontSize = 15.sp)
                                 Text("›", color = Color(0xFF63D4FF), fontSize = 26.sp, fontWeight = FontWeight.Medium)
