@@ -42,6 +42,51 @@ object BixolonPrinterManager {
         throw IllegalStateException(result.ifBlank { "پرنٹر سے رابطہ نہیں ہو سکا" })
     }
 
+    fun printLabel(context: android.content.Context, label: SavedLabel): String {
+        val sdk = printer ?: throw IllegalStateException("پہلے پرنٹر منسلک کریں")
+        if (!sdk.isConnected()) throw IllegalStateException("پرنٹر کا رابطہ ختم ہوگیا")
+        val dpi = 203f
+        val widthDots = (label.width / 25.4f * dpi).toInt().coerceAtLeast(1)
+        val heightDots = (label.height / 25.4f * dpi).toInt().coerceAtLeast(1)
+        val backgroundColors = intArrayOf(
+            android.graphics.Color.WHITE,
+            android.graphics.Color.rgb(255, 243, 205),
+            android.graphics.Color.rgb(234, 242, 255),
+            android.graphics.Color.rgb(232, 245, 233)
+        )
+        val bitmap = android.graphics.Bitmap.createBitmap(widthDots, heightDots, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(backgroundColors[label.colorIndex.coerceIn(0, 3)])
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(23, 35, 61)
+            textAlign = android.graphics.Paint.Align.CENTER
+            textSize = (label.fontSize * dpi / 160f).coerceIn(12f, heightDots * 0.65f)
+            typeface = if (label.bold) android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD) else android.graphics.Typeface.DEFAULT
+        }
+        val maxWidth = widthDots * 0.9f
+        while (paint.measureText(label.text) > maxWidth && paint.textSize > 8f) paint.textSize -= 1f
+        val words = label.text.lines()
+        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent
+        val totalHeight = lineHeight * words.size
+        var baseline = (heightDots - totalHeight) / 2f - paint.fontMetrics.ascent
+        words.forEach { line ->
+            canvas.drawText(line, widthDots / 2f, baseline, paint)
+            baseline += lineHeight
+        }
+        try {
+            sdk.clearBuffer()
+            sdk.setWidth(widthDots)
+            sdk.setLength(heightDots, 0, 0, BixolonLabelPrinter.MEDIA_TYPE_GAP)
+            val drawResult = sdk.drawBitmap(bitmap, 0, 0, widthDots, heightDots, true)
+            if (drawResult != 0) throw IllegalStateException("لیبل تیار نہیں ہو سکا، کوڈ: $drawResult")
+            val printResult = sdk.print(1, 1)
+            if (printResult != 0) throw IllegalStateException("پرنٹ کمانڈ ناکام، کوڈ: $printResult")
+            return "پرنٹ کمانڈ بھیج دی گئی"
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     fun disconnect() {
         printer?.disconnect()
         printer = null
