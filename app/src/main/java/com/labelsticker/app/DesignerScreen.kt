@@ -36,6 +36,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.EncodeHintType
 
 private data class LabelSize(val title: String, val width: Int, val height: Int)
 
@@ -77,6 +80,20 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
+    val generatedCodeBitmap = remember(codeType, codeValue) {
+        if (codeType.isNullOrBlank() || codeValue.isBlank()) null else try {
+            val format = if (codeType == "QR") BarcodeFormat.QR_CODE else BarcodeFormat.CODE_128
+            val codeWidth = if (format == BarcodeFormat.QR_CODE) 240 else 560
+            val codeHeight = if (format == BarcodeFormat.QR_CODE) 240 else 140
+            val hints = hashMapOf<EncodeHintType, Any>(EncodeHintType.MARGIN to 1)
+            val matrix = MultiFormatWriter().encode(codeValue, format, codeWidth, codeHeight, hints)
+            android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888).also { bitmap ->
+                for (x in 0 until matrix.width) for (y in 0 until matrix.height) {
+                    bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                }
+            }
+        } catch (_: Exception) { null }
+    }
     val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, codeType, codeValue.takeIf { codeType != null && it.isNotBlank() })
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -215,7 +232,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             onDismissRequest = { showCodeEditor = false },
             title = { Text(if (codeType == "QR") "QR Code" else "Barcode") },
             text = {
-                OutlinedTextField(value = codeValue, onValueChange = { codeValue = it.take(500) }, label = { Text("Text, number or link") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = codeValue, onValueChange = { codeValue = it.take(500) }, label = { Text("Enter any text or number") }, modifier = Modifier.fillMaxWidth())
             },
             confirmButton = { TextButton(onClick = { showCodeEditor = false }) { Text("Done") } }
         )
@@ -358,12 +375,16 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             translationY = textOffsetY * size.height
                         }
                     )
-                    if (codeType != null && codeValue.isNotBlank()) {
-                        Text(
-                            if (codeType == "QR") "▦ QR" else "▥ BARCODE",
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
-                            color = Color.Black,
-                            fontSize = 10.sp
+                    if (generatedCodeBitmap != null) {
+                        Image(
+                            bitmap = generatedCodeBitmap.asImageBitmap(),
+                            contentDescription = if (codeType == "QR") "QR Code" else "Barcode",
+                            contentScale = ContentScale.Fit,
+                            modifier = if (codeType == "QR") {
+                                Modifier.align(Alignment.BottomCenter).padding(6.dp).size(76.dp)
+                            } else {
+                                Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.88f).height(42.dp).padding(2.dp)
+                            }
                         )
                     }
                 }
