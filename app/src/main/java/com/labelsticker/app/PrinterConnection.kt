@@ -108,6 +108,34 @@ object BixolonPrinterManager {
             canvas.drawText(line, widthDots / 2f, baseline, paint)
             baseline += lineHeight
         }
+        // Draw the selected frame last so artwork and text cannot cover it.
+        val finalFramePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(23, 35, 61)
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = when (label.frameStyle) { 2 -> 8f; 3 -> 4f; else -> 3f }
+        }
+        when (label.frameStyle) {
+            1, 2 -> canvas.drawRect(3f, 3f, widthDots - 3f, heightDots - 3f, finalFramePaint)
+            3 -> {
+                canvas.drawRect(3f, 3f, widthDots - 3f, heightDots - 3f, finalFramePaint)
+                canvas.drawRect(12f, 12f, widthDots - 12f, heightDots - 12f, finalFramePaint)
+            }
+            4 -> {
+                finalFramePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(8f, 6f), 0f)
+                canvas.drawRect(3f, 3f, widthDots - 3f, heightDots - 3f, finalFramePaint)
+            }
+            5 -> {
+                val corner = minOf(widthDots, heightDots) * 0.12f
+                canvas.drawLine(2f, 2f, corner, 2f, finalFramePaint)
+                canvas.drawLine(2f, 2f, 2f, corner, finalFramePaint)
+                canvas.drawLine(widthDots - 2f, 2f, widthDots - corner, 2f, finalFramePaint)
+                canvas.drawLine(widthDots - 2f, 2f, widthDots - 2f, corner, finalFramePaint)
+                canvas.drawLine(2f, heightDots - 2f, corner, heightDots - 2f, finalFramePaint)
+                canvas.drawLine(2f, heightDots - 2f, 2f, heightDots - corner, finalFramePaint)
+                canvas.drawLine(widthDots - 2f, heightDots - 2f, widthDots - corner, heightDots - 2f, finalFramePaint)
+                canvas.drawLine(widthDots - 2f, heightDots - 2f, widthDots - 2f, heightDots - corner, finalFramePaint)
+            }
+        }
         try {
             val prefs = context.getSharedPreferences("label_sticker_designs", 0)
             val direction = prefs.getString("print_direction", "Top to bottom") ?: "Top to bottom"
