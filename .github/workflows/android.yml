@@ -51,4 +51,4 @@ jobs:
           if-no-files-found: error
           
 
-# Version 0.7 UI update build
+# Version 0.7 WhatsApp-only settings update
