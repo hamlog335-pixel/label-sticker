@@ -321,7 +321,7 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
         SettingsSectionTitle("Print options")
         SettingsValueRow("copies", copies, { copies = it.filter(Char::isDigit).take(3) }, "1")
         SettingsValueRow("sets", sets, { sets = it.filter(Char::isDigit).take(3) }, "1")
-        SettingsChoiceRow("speed (ips)", speed, listOf("2.0", "3.0", "4.0", "5.0", "6.0")) { speed = it }
+        SettingsChoiceRow("speed (ips)", speed, listOf("2.5", "3.0", "4.0", "5.0", "6.0")) { speed = it }
         SettingsValueRow("printing density", density, { density = it.filter(Char::isDigit).take(2) }, "14")
 
         SettingsSectionTitle("Advanced printing options")
