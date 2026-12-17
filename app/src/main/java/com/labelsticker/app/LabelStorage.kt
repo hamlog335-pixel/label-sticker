@@ -11,7 +11,8 @@ data class SavedLabel(
     val height: Int,
     val fontSize: Float,
     val bold: Boolean,
-    val colorIndex: Int
+    val colorIndex: Int,
+    val imageUri: String? = null
 )
 
 object LabelStorage {
@@ -31,7 +32,8 @@ object LabelStorage {
                     height = item.optInt("height", 30),
                     fontSize = item.optDouble("fontSize", 22.0).toFloat(),
                     bold = item.optBoolean("bold", true),
-                    colorIndex = item.optInt("colorIndex", 0)
+                    colorIndex = item.optInt("colorIndex", 0),
+                    imageUri = item.optString("imageUri").takeIf { it.isNotBlank() && it != "null" }
                 )
             }.sortedByDescending { it.id }
         } catch (_: Exception) {
@@ -52,6 +54,7 @@ object LabelStorage {
                 put("fontSize", item.fontSize.toDouble())
                 put("bold", item.bold)
                 put("colorIndex", item.colorIndex)
+                put("imageUri", item.imageUri)
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
