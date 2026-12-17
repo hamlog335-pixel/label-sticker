@@ -15,7 +15,9 @@ data class SavedLabel(
     val imageUri: String? = null,
     val imageScale: Float = 1f,
     val imageOffsetX: Float = 0f,
-    val imageOffsetY: Float = 0f
+    val imageOffsetY: Float = 0f,
+    val textOffsetX: Float = 0f,
+    val textOffsetY: Float = 0f
 )
 
 object LabelStorage {
@@ -39,7 +41,9 @@ object LabelStorage {
                     imageUri = item.optString("imageUri").takeIf { it.isNotBlank() && it != "null" },
                     imageScale = item.optDouble("imageScale", 1.0).toFloat(),
                     imageOffsetX = item.optDouble("imageOffsetX", 0.0).toFloat(),
-                    imageOffsetY = item.optDouble("imageOffsetY", 0.0).toFloat()
+                    imageOffsetY = item.optDouble("imageOffsetY", 0.0).toFloat(),
+                    textOffsetX = item.optDouble("textOffsetX", 0.0).toFloat(),
+                    textOffsetY = item.optDouble("textOffsetY", 0.0).toFloat()
                 )
             }.sortedByDescending { it.id }
         } catch (_: Exception) {
@@ -64,6 +68,8 @@ object LabelStorage {
                 put("imageScale", item.imageScale.toDouble())
                 put("imageOffsetX", item.imageOffsetX.toDouble())
                 put("imageOffsetY", item.imageOffsetY.toDouble())
+                put("textOffsetX", item.textOffsetX.toDouble())
+                put("textOffsetY", item.textOffsetY.toDouble())
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
@@ -81,6 +87,11 @@ object LabelStorage {
                 put("bold", item.bold)
                 put("colorIndex", item.colorIndex)
                 put("imageUri", item.imageUri)
+                put("imageScale", item.imageScale.toDouble())
+                put("imageOffsetX", item.imageOffsetX.toDouble())
+                put("imageOffsetY", item.imageOffsetY.toDouble())
+                put("textOffsetX", item.textOffsetX.toDouble())
+                put("textOffsetY", item.textOffsetY.toDouble())
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
