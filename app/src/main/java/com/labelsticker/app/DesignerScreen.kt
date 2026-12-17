@@ -185,7 +185,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Text", "Image", "Barcode", "QR Code", "Sign").forEach { item ->
-                        OutlinedButton(
+                        Card(
                             onClick = {
                                 showInsertMenu = false
                                 when (item) {
@@ -196,8 +196,17 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                     "Sign" -> { labelText = "✓"; selectedObject = "TEXT"; showTextEditor = true }
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(item) }
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFF4F1FF))
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.Check; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF5525D5), modifier = Modifier.size(26.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Text(item, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Text("›", color = Color(0xFF5525D5), fontSize = 22.sp)
+                            }
+                        }
                     }
                 }
             },
@@ -503,10 +512,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     Text("${(scaleValue * 100).toInt()}%", fontSize = 11.sp, modifier = Modifier.width(38.dp), textAlign = TextAlign.End)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY -= 0.04f; "TEXT" -> textOffsetY -= 0.04f; "TEXT2" -> secondOffsetY -= 0.04f; "QR" -> qrOffsetY -= 0.04f; "BARCODE" -> barcodeOffsetY -= 0.04f } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↑") }
-                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX -= 0.04f; "TEXT" -> textOffsetX -= 0.04f; "TEXT2" -> secondOffsetX -= 0.04f; "QR" -> qrOffsetX -= 0.04f; "BARCODE" -> barcodeOffsetX -= 0.04f } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("←") }
-                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX += 0.04f; "TEXT" -> textOffsetX += 0.04f; "TEXT2" -> secondOffsetX += 0.04f; "QR" -> qrOffsetX += 0.04f; "BARCODE" -> barcodeOffsetX += 0.04f } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("→") }
-                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY += 0.04f; "TEXT" -> textOffsetY += 0.04f; "TEXT2" -> secondOffsetY += 0.04f; "QR" -> qrOffsetY += 0.04f; "BARCODE" -> barcodeOffsetY += 0.04f } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↓") }
+                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY = (imageOffsetY - 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetY = (textOffsetY - 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetY = (secondOffsetY - 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetY = (qrOffsetY - 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetY = (barcodeOffsetY - 0.04f).coerceIn(-1f, 1f) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↑") }
+                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX = (imageOffsetX - 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetX = (textOffsetX - 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetX = (secondOffsetX - 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetX = (qrOffsetX - 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetX = (barcodeOffsetX - 0.04f).coerceIn(-1f, 1f) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("←") }
+                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX = (imageOffsetX + 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetX = (textOffsetX + 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetX = (secondOffsetX + 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetX = (qrOffsetX + 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetX = (barcodeOffsetX + 0.04f).coerceIn(-1f, 1f) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("→") }
+                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY = (imageOffsetY + 0.04f).coerceIn(-1f, 1f); "TEXT" -> textOffsetY = (textOffsetY + 0.04f).coerceIn(-1f, 1f); "TEXT2" -> secondOffsetY = (secondOffsetY + 0.04f).coerceIn(-1f, 1f); "QR" -> qrOffsetY = (qrOffsetY + 0.04f).coerceIn(-1f, 1f); "BARCODE" -> barcodeOffsetY = (barcodeOffsetY + 0.04f).coerceIn(-1f, 1f) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↓") }
                 }
             }
         }
