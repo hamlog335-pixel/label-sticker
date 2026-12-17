@@ -96,9 +96,10 @@ object BixolonPrinterManager {
         val words = label.text.lines()
         val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent
         val totalHeight = lineHeight * words.size
-        var baseline = (heightDots - totalHeight) / 2f - paint.fontMetrics.ascent
+        var baseline = (heightDots - totalHeight) / 2f - paint.fontMetrics.ascent + label.textOffsetY.coerceIn(-1f, 1f) * heightDots
+        val textCenterX = widthDots / 2f + label.textOffsetX.coerceIn(-1f, 1f) * widthDots
         words.forEach { line ->
-            canvas.drawText(line, widthDots / 2f, baseline, paint)
+            canvas.drawText(line, textCenterX, baseline, paint)
             baseline += lineHeight
         }
         try {
