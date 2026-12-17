@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +54,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
     var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
     var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
+    var textOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetX ?: 0f) }
+    var textOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetY ?: 0f) }
     var selectedColor by remember(initialLabel) { mutableIntStateOf(initialLabel?.colorIndex?.coerceIn(0, 3) ?: 0) }
     var imageUri by remember(initialLabel) { mutableStateOf(initialLabel?.imageUri) }
     var imageScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageScale ?: 1f) }
@@ -66,7 +70,15 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY)
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY)
+
+    val resetPositions = {
+        imageScale = 1f
+        imageOffsetX = 0f
+        imageOffsetY = 0f
+        textOffsetX = 0f
+        textOffsetY = 0f
+    }
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -94,8 +106,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
-                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp))
+                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height }.pointerInput(imageUri) { detectDragGestures { change, dragAmount -> change.consume(); imageOffsetX = (imageOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } })
+                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height }.pointerInput(labelText) { detectDragGestures { change, dragAmount -> change.consume(); textOffsetX = (textOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } }.padding(6.dp))
                             }
                         }
                     }
@@ -131,8 +143,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).clip(RoundedCornerShape(8.dp)).background(colors[selectedColor], RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                    if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", modifier = Modifier.fillMaxSize())
-                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
+                    if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height }.pointerInput(imageUri) { detectDragGestures { change, dragAmount -> change.consume(); imageOffsetX = (imageOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } })
+                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height }.pointerInput(labelText) { detectDragGestures { change, dragAmount -> change.consume(); textOffsetX = (textOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } }.padding(8.dp))
                 }
             }
         }
@@ -177,6 +189,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             Text("${fontSize.toInt()} sp", color = Color(0xFF1765E8), fontWeight = FontWeight.Bold)
         }
         Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 10f..40f)
+        Text("متن دائیں بائیں منتقل کریں")
+        Slider(value = textOffsetX, onValueChange = { textOffsetX = it }, valueRange = -0.5f..0.5f)
+        Text("متن اوپر نیچے منتقل کریں")
+        Slider(value = textOffsetY, onValueChange = { textOffsetY = it }, valueRange = -0.5f..0.5f)
+        TextButton(onClick = resetPositions, modifier = Modifier.fillMaxWidth()) { Text("تصویر اور متن کی تمام پوزیشن بحال کریں") }
         Row(verticalAlignment = Alignment.CenterVertically) { Text("موٹا متن", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium); Switch(checked = bold, onCheckedChange = { bold = it }) }
         Text("پس منظر کا رنگ", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
