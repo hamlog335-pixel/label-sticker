@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
@@ -26,7 +27,7 @@ fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
     var labels by remember { mutableStateOf(LabelStorage.all(context)) }
     Column(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("Back") }
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color(0xFF239ED0)) }
             Text("Saved Designs", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
         }
         Spacer(Modifier.height(12.dp))
