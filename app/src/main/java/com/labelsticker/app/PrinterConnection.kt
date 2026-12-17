@@ -63,16 +63,22 @@ object BixolonPrinterManager {
                     android.graphics.BitmapFactory.decodeStream(it)
                 }
                 if (source != null) {
-                    val scale = minOf(widthDots.toFloat() / source.width, heightDots.toFloat() / source.height)
-                    val drawWidth = source.width * scale
-                    val drawHeight = source.height * scale
+                    val imageScale = label.imageScale.coerceIn(1f, 3f)
+                    val baseScale = maxOf(widthDots.toFloat() / source.width, heightDots.toFloat() / source.height)
+                    val drawWidth = source.width * baseScale * imageScale
+                    val drawHeight = source.height * baseScale * imageScale
+                    val centerX = widthDots / 2f + label.imageOffsetX.coerceIn(-1f, 1f) * widthDots
+                    val centerY = heightDots / 2f + label.imageOffsetY.coerceIn(-1f, 1f) * heightDots
                     val destination = android.graphics.RectF(
-                        (widthDots - drawWidth) / 2f,
-                        (heightDots - drawHeight) / 2f,
-                        (widthDots + drawWidth) / 2f,
-                        (heightDots + drawHeight) / 2f
+                        centerX - drawWidth / 2f,
+                        centerY - drawHeight / 2f,
+                        centerX + drawWidth / 2f,
+                        centerY + drawHeight / 2f
                     )
+                    canvas.save()
+                    canvas.clipRect(0, 0, widthDots, heightDots)
                     canvas.drawBitmap(source, null, destination, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+                    canvas.restore()
                     source.recycle()
                 }
             } catch (e: Exception) {
