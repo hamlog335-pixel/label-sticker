@@ -57,6 +57,13 @@ object BixolonPrinterManager {
         val bitmap = android.graphics.Bitmap.createBitmap(widthDots, heightDots, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         canvas.drawColor(backgroundColors[label.colorIndex.coerceIn(0, 3)])
+        val framePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(23, 35, 61); style = android.graphics.Paint.Style.STROKE; strokeWidth = when (label.frameStyle) { 2 -> 8f; 3 -> 4f; else -> 3f } }
+        when (label.frameStyle) {
+            1, 2 -> canvas.drawRect(3f, 3f, widthDots - 3f, heightDots - 3f, framePaint)
+            3 -> { canvas.drawRect(3f, 3f, widthDots - 3f, heightDots - 3f, framePaint); canvas.drawRect(12f, 12f, widthDots - 12f, heightDots - 12f, framePaint) }
+            4 -> { framePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(8f, 6f), 0f); canvas.drawRect(3f, 3f, widthDots - 3f, heightDots - 3f, framePaint) }
+            5 -> { val c = minOf(widthDots, heightDots) * 0.12f; canvas.drawLine(2f, 2f, c, 2f, framePaint); canvas.drawLine(2f, 2f, 2f, c, framePaint); canvas.drawLine(widthDots-2f, 2f, widthDots-c, 2f, framePaint); canvas.drawLine(widthDots-2f, 2f, widthDots-2f, c, framePaint); canvas.drawLine(2f, heightDots-2f, c, heightDots-2f, framePaint); canvas.drawLine(2f, heightDots-2f, 2f, heightDots-c, framePaint); canvas.drawLine(widthDots-2f, heightDots-2f, widthDots-c, heightDots-2f, framePaint); canvas.drawLine(widthDots-2f, heightDots-2f, widthDots-2f, heightDots-c, framePaint) }
+        }
         label.imageUri?.let { imagePath ->
             try {
                 val source = context.contentResolver.openInputStream(android.net.Uri.parse(imagePath))?.use {
