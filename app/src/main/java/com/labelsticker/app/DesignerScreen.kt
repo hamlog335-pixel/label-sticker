@@ -8,6 +8,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.awaitPointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -503,7 +507,41 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             detectTapGestures(onTap = {
                                 selectedObject = ""
                                 selectedExtraId = null
+                                selectedBounds = null
                             })
+                        }
+                        .pointerInput(selectedObject, selectedExtraId, selectedBounds) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val bounds = selectedBounds
+                                val handlePoints = bounds?.let {
+                                    listOf(Offset(it.left, it.top), Offset(it.right, it.top), Offset(it.left, it.bottom), Offset(it.right, it.bottom))
+                                }
+                                val hitRadius = 30.dp.toPx()
+                                val corner = handlePoints?.indices?.minByOrNull { index ->
+                                    (handlePoints[index] - down.position).getDistance()
+                                }?.takeIf { (handlePoints[it] - down.position).getDistance() <= hitRadius } ?: -1
+                                if (corner >= 0 && bounds != null) {
+                                    val initialScale = currentSelectedScale()
+                                    val initialWidth = bounds.width.coerceAtLeast(1f)
+                                    val initialHeight = bounds.height.coerceAtLeast(1f)
+                                    var totalDrag = Offset.Zero
+                                    down.consume()
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) break
+                                        totalDrag += change.position - change.previousPosition
+                                        val widthDelta = if (corner == 0 || corner == 2) -totalDrag.x else totalDrag.x
+                                        val heightDelta = if (corner == 0 || corner == 1) -totalDrag.y else totalDrag.y
+                                        val widthRatio = (initialWidth + widthDelta).coerceAtLeast(24.dp.toPx()) / initialWidth
+                                        val heightRatio = (initialHeight + heightDelta).coerceAtLeast(24.dp.toPx()) / initialHeight
+                                        val factor = ((widthRatio + heightRatio) / 2f).coerceIn(0.1f, 8f)
+                                        applySelectedScale(initialScale * factor)
+                                        change.consume()
+                                    }
+                                }
+                            }
                         }
                         ,
                     contentAlignment = Alignment.Center
@@ -575,46 +613,6 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = "Barcode", contentScale = ContentScale.Fit,
                         modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * stickerWidth.value).dp, y = (barcodeOffsetY * stickerHeight.value).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "BARCODE"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "BARCODE"; selectedExtraId = null }) { change, drag -> change.consume(); barcodeOffsetX = (barcodeOffsetX + drag.x / size.width).coerceIn(-1f, 1f); barcodeOffsetY = (barcodeOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "BARCODE") Modifier.selectionOutline().onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).zIndex(if (selectedObject == "BARCODE") 10f else 0f).trackOverflow("BARCODE", updateOverflow))
                 }
-                androidx.compose.foundation.Canvas(
-                        Modifier.fillMaxSize().pointerInput(selectedObject, selectedExtraId, selectedBounds) {
-                            var corner = -1
-                            var startScale = 1f
-                            var startW = 1f
-                            var startH = 1f
-                            var total = Offset.Zero
-                            detectDragGestures(
-                                onDragStart = { touch ->
-                                    val b = selectedBounds
-                                    corner = -1
-                                    if (b != null) {
-                                        val points = listOf(Offset(b.left, b.top), Offset(b.right, b.top), Offset(b.right, b.bottom), Offset(b.left, b.bottom))
-                                        val radius = 30.dp.toPx()
-                                        corner = points.indices.minByOrNull { i -> (points[i] - touch).getDistance() }?.takeIf { (points[it] - touch).getDistance() <= radius } ?: -1
-                                        if (corner >= 0) {
-                                            startScale = currentSelectedScale()
-                                            startW = b.width.coerceAtLeast(1f)
-                                            startH = b.height.coerceAtLeast(1f)
-                                            total = Offset.Zero
-                                        }
-                                    }
-                                },
-                                onDrag = { change, drag ->
-                                    if (corner >= 0) {
-                                        total += drag
-                                        val widthDelta = if (corner == 0 || corner == 3) -total.x else total.x
-                                        val heightDelta = if (corner == 0 || corner == 1) -total.y else total.y
-                                        val widthRatio = (startW + widthDelta).coerceAtLeast(24.dp.toPx()) / startW
-                                        val heightRatio = (startH + heightDelta).coerceAtLeast(24.dp.toPx()) / startH
-                                        val factor = ((widthRatio + heightRatio) / 2f).coerceIn(0.1f, 8f)
-                                        applySelectedScale(startScale * factor)
-                                        change.consume()
-                                    }
-                                },
-                                onDragEnd = { corner = -1 },
-                                onDragCancel = { corner = -1 }
-                            )
-                        }
-                    ) { }
                     androidx.compose.foundation.Canvas(
                     Modifier.width(stickerWidth).height(stickerHeight)
                 ) {
