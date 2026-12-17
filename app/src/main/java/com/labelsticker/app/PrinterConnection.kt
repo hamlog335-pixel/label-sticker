@@ -107,22 +107,29 @@ object BixolonPrinterManager {
                 throw IllegalStateException("گیلری کی تصویر نہیں کھل سکی: ${e.message}")
             }
         }
-        if (!label.codeType.isNullOrBlank() && !label.codeValue.isNullOrBlank()) {
-            try {
-                val format = if (label.codeType == "QR") BarcodeFormat.QR_CODE else BarcodeFormat.CODE_128
-                val codeWidth = if (format == BarcodeFormat.QR_CODE) (widthDots * 0.42f).toInt().coerceAtLeast(80) else (widthDots * 0.88f).toInt().coerceAtLeast(120)
-                val codeHeight = if (format == BarcodeFormat.QR_CODE) codeWidth else (heightDots * 0.32f).toInt().coerceAtLeast(45)
-                val hints = hashMapOf<EncodeHintType, Any>(EncodeHintType.MARGIN to 1, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M)
-                val matrix = MultiFormatWriter().encode(label.codeValue, format, codeWidth, codeHeight, hints)
-                val codeBitmap = android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888)
-                for (x in 0 until matrix.width) for (y in 0 until matrix.height) codeBitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-                val left = (widthDots - codeWidth) / 2f
-                val top = (heightDots - codeHeight) * 0.72f
-                canvas.drawBitmap(codeBitmap, left, top, null)
-                codeBitmap.recycle()
-            } catch (e: Exception) {
-                throw IllegalStateException("بارکوڈ یا کیو آر کوڈ تیار نہیں ہو سکا: ${e.message}")
-            }
+        fun drawCode(value: String?, qr: Boolean, scale: Float, offsetX: Float, offsetY: Float) {
+            if (value.isNullOrBlank()) return
+            val format = if (qr) BarcodeFormat.QR_CODE else BarcodeFormat.CODE_128
+            val baseWidth = if (qr) (widthDots * 0.42f).toInt().coerceAtLeast(80) else (widthDots * 0.88f).toInt().coerceAtLeast(120)
+            val baseHeight = if (qr) baseWidth else (heightDots * 0.32f).toInt().coerceAtLeast(45)
+            val codeWidth = (baseWidth * scale.coerceIn(0.3f, 4f)).toInt().coerceAtLeast(20)
+            val codeHeight = (baseHeight * scale.coerceIn(0.3f, 4f)).toInt().coerceAtLeast(20)
+            val hints = hashMapOf<EncodeHintType, Any>(EncodeHintType.MARGIN to 1, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M)
+            val matrix = MultiFormatWriter().encode(value, format, codeWidth, codeHeight, hints)
+            val codeBitmap = android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888)
+            for (x in 0 until matrix.width) for (y in 0 until matrix.height) codeBitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+            val centerX = widthDots / 2f + offsetX.coerceIn(-1f, 1f) * widthDots
+            val centerY = heightDots / 2f + offsetY.coerceIn(-1f, 1f) * heightDots
+            canvas.drawBitmap(codeBitmap, centerX - codeWidth / 2f, centerY - codeHeight / 2f, null)
+            codeBitmap.recycle()
+        }
+        try {
+            val qr = label.qrValue ?: label.codeValue?.takeIf { label.codeType == "QR" }
+            val barcode = label.barcodeValue ?: label.codeValue?.takeIf { label.codeType == "BARCODE" }
+            drawCode(qr, true, label.qrScale, label.qrOffsetX, label.qrOffsetY)
+            drawCode(barcode, false, label.barcodeScale, label.barcodeOffsetX, label.barcodeOffsetY)
+        } catch (e: Exception) {
+            throw IllegalStateException("Could not generate QR code or barcode: ${e.message}")
         }
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(23, 35, 61)
