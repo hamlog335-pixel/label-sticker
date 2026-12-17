@@ -4,6 +4,8 @@ package com.labelsticker.app
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -39,6 +41,10 @@ private val PageColor = Color(0xFFF7F9FD)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.statusBarColor = android.graphics.Color.WHITE
+        window.navigationBarColor = android.graphics.Color.WHITE
+        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         setContent {
             LabelStickerApp()
         }
@@ -53,6 +59,15 @@ fun LabelStickerApp() {
     var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
     var showPrinterDialog by remember { mutableStateOf(false) }
     var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
+
+    BackHandler(enabled = showDesigner || showSaved) {
+        if (showDesigner) {
+            showDesigner = false
+            editingLabel = null
+        } else if (showSaved) {
+            showSaved = false
+        }
+    }
 
     MaterialTheme(
         colorScheme = lightColorScheme(
