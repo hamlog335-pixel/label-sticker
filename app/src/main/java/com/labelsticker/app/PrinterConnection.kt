@@ -42,7 +42,7 @@ object BixolonPrinterManager {
         throw IllegalStateException(result.ifBlank { "پرنٹر سے رابطہ نہیں ہو سکا" })
     }
 
-    fun printLabel(context: android.content.Context, label: SavedLabel): String {
+    fun printLabel(context: android.content.Context, label: SavedLabel, copies: Int = 1): String {
         val sdk = printer ?: throw IllegalStateException("پہلے پرنٹر منسلک کریں")
         if (!sdk.isConnected()) throw IllegalStateException("پرنٹر کا رابطہ ختم ہوگیا")
         val dpi = 203f
