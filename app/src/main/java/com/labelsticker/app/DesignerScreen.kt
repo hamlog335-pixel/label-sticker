@@ -42,10 +42,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         LabelSize("50 × 30 mm", 50, 30),
         LabelSize("60 × 40 mm", 60, 40)
     )
-    var selectedSize by remember(initialLabel) { mutableIntStateOf(initialLabel?.let { sizes.indexOfFirst { s -> s.width == it.width && s.height == it.height }.coerceAtLeast(0) } ?: 0) }
-    var customSize by remember(initialLabel) { mutableStateOf(initialLabel != null && sizes.none { it.width == initialLabel.width && it.height == initialLabel.height }) }
-    var customWidth by remember(initialLabel) { mutableStateOf(initialLabel?.width?.toString() ?: "50") }
-    var customHeight by remember(initialLabel) { mutableStateOf(initialLabel?.height?.toString() ?: "50") }
+    var selectedSize by remember(initialLabel) { mutableIntStateOf(initialLabel?.let { sizes.indexOfFirst { s -> s.width == it.width && s.height == it.height }.coerceAtLeast(0) } ?: sizes.indexOfFirst { it.width == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30) && it.height == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19) }.coerceAtLeast(0)) }
+    var customSize by remember(initialLabel) { mutableStateOf(if (initialLabel != null) sizes.none { it.width == initialLabel.width && it.height == initialLabel.height } else sizes.none { it.width == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30) && it.height == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19) }) }
+    var customWidth by remember(initialLabel) { mutableStateOf(initialLabel?.width?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30).toString()) }
+    var customHeight by remember(initialLabel) { mutableStateOf(initialLabel?.height?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19).toString()) }
     var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
     var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
     var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
