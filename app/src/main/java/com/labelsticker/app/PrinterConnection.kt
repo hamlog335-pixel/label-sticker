@@ -96,12 +96,50 @@ object BixolonPrinterManager {
             baseline += lineHeight
         }
         try {
+            val prefs = context.getSharedPreferences("label_sticker_designs", 0)
+            val direction = prefs.getString("print_direction", "Top to bottom") ?: "Top to bottom"
+            val speedValue = prefs.getString("print_speed", "4.0") ?: "4.0"
+            val speedCode = when (speedValue) {
+                "2.5" -> BixolonLabelPrinter.SPEED_25IPS
+                "3.0" -> BixolonLabelPrinter.SPEED_30IPS
+                "5.0" -> BixolonLabelPrinter.SPEED_50IPS
+                "6.0" -> BixolonLabelPrinter.SPEED_60IPS
+                else -> BixolonLabelPrinter.SPEED_40IPS
+            }
+            val mediaType = when (prefs.getString("media_type", "GAP")) {
+                "Continuous" -> BixolonLabelPrinter.MEDIA_TYPE_CONTINUOUS
+                "Black Mark" -> BixolonLabelPrinter.MEDIA_TYPE_BLACK_MARK
+                else -> BixolonLabelPrinter.MEDIA_TYPE_GAP
+            }
+            val printingType = if (prefs.getString("sensor_type", "Direct Thermal") == "Thermal Transfer")
+                BixolonLabelPrinter.PRINTING_TYPE_THERMAL_TRANSFER
+            else BixolonLabelPrinter.PRINTING_TYPE_DIRECT_THERMAL
+            val marginParts = (prefs.getString("print_margin", "0:0") ?: "0:0").split(":")
+            val horizontalMargin = marginParts.getOrNull(0)?.toIntOrNull() ?: 0
+            val verticalMargin = marginParts.getOrNull(1)?.toIntOrNull() ?: 0
+            val printerOffset = (prefs.getString("printer_offset", "1") ?: "1").toIntOrNull()?.coerceIn(-100, 100) ?: 1
+            val tearOffset = (prefs.getString("tear_offset", "1") ?: "1").toIntOrNull()?.coerceIn(-100, 100) ?: 1
+            val setCount = prefs.getInt("print_sets", 1).coerceIn(1, 999)
+            val density = prefs.getInt("print_density", 14).coerceIn(0, 20)
+
+            sdk.setOrientation(if (direction == "Bottom to top") BixolonLabelPrinter.ORIENTATION_BOTTOM_TO_TOP else BixolonLabelPrinter.ORIENTATION_TOP_TO_BOTTOM)
+            sdk.setPrintingType(printingType)
+            sdk.setSpeed(speedCode)
+            sdk.setDensity(density)
+            sdk.setMargin(horizontalMargin, verticalMargin)
+            sdk.setOffset(printerOffset)
+            sdk.setCutterPosition(tearOffset)
             sdk.clearBuffer()
             sdk.setWidth(widthDots)
-            sdk.setLength(heightDots, 0, 0, BixolonLabelPrinter.MEDIA_TYPE_GAP)
+            sdk.setLength(heightDots, 0, mediaType, 0)
             val drawResult = sdk.drawBitmap(bitmap, 0, 0, widthDots, heightDots, true)
             if (drawResult != 0) throw IllegalStateException("لیبل تیار نہیں ہو سکا، کوڈ: $drawResult")
-            val printResult = sdk.print(1, copies.coerceIn(1, 999))
+            if (prefs.getString("cutting_option", "Tear off") == "Cut") {
+                sdk.setAutoCutter(true, prefs.getInt("auto_counting", 1).coerceAtLeast(1))
+            } else {
+                sdk.setAutoCutter(false, 1)
+            }
+            val printResult = sdk.print(setCount, copies.coerceIn(1, 999))
             if (printResult != 0) throw IllegalStateException("پرنٹ کمانڈ ناکام، کوڈ: $printResult")
             return "$copies اسٹیکر پرنٹ کرنے کی کمانڈ بھیج دی گئی"
         } finally {
