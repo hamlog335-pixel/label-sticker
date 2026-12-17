@@ -145,7 +145,7 @@ fun LabelStickerApp() {
             )
         }
         if (showAiStickers) {
-            AiStickerScreen(onBack = { showAiStickers = false }, onOpenEditor = { label -> editingLabel = label; showAiStickers = false; showDesigner = true })
+            AiStickerScreen(onBack = { showAiStickers = false })
         } else if (showSettings) {
             SettingsScreen(
                 onBack = { showSettings = false },
