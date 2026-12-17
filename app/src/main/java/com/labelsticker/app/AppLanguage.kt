@@ -12,6 +12,8 @@ fun uiText(value: String): String {
     if (!AppLanguage.isUrdu) return value
     urduTranslations[value]?.let { return it }
     if (value.startsWith("Size:")) return "سائز:" + value.removePrefix("Size:")
+    if (value.startsWith("Connected:")) return "منسلک ہے:" + value.removePrefix("Connected:")
+    if (value.startsWith("App Version:")) return "ایپ کا ورژن:" + value.removePrefix("App Version:")
     if (value.startsWith("Zoom:")) return "زوم:" + value.removePrefix("Zoom:")
     if (value.startsWith("Printer connected:")) return "پرنٹر منسلک ہو گیا:" + value.removePrefix("Printer connected:")
     if (value.startsWith("Printer rejected label width.")) return "پرنٹر نے لیبل کی چوڑائی قبول نہیں کی۔" + value.removePrefix("Printer rejected label width.")
@@ -45,7 +47,6 @@ private val urduTranslations = mapOf(
         "Printer Status" to "پرنٹر کی حالت",
         "Printer not connected" to "پرنٹر منسلک نہیں",
         "Printer is not connected." to "پرنٹر منسلک نہیں ہے۔",
-        "Connected: $it" to "منسلک ہے: $it",
         "ONLINE" to "آن لائن",
         "OFFLINE" to "آف لائن",
         "Could not open link" to "لنک نہیں کھل سکا",
@@ -92,7 +93,6 @@ private val urduTranslations = mapOf(
         "About" to "تعارف",
         "Developed by Ameer Bin Meer" to "تیار کردہ: امیر بن میر",
         "WhatsApp" to "واٹس ایپ",
-        "App Version: $appVersion" to "ایپ کا ورژن: $appVersion",
         "Print Preview" to "پرنٹ کا پیش منظر",
         "Bluetooth settings unavailable" to "بلو ٹوتھ سیٹنگز دستیاب نہیں",
         "Label image" to "لیبل کی تصویر",
@@ -188,8 +188,6 @@ private val urduTranslations = mapOf(
     "sets" to "سیٹس",
     "speed (ips)" to "رفتار (آئی پی ایس)",
     "printing density" to "پرنٹ کی گہرائی",
-    "Printer connected: $name" to "پرنٹر منسلک ہو گیا: $name",
-    "Size: $width × $height mm" to "سائز: $width × $height ملی میٹر",
     "Sans" to "سادہ",
     "QR" to "کیو آر",
     "PRICE" to "قیمت",
