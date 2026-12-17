@@ -213,6 +213,16 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             } else labelText = value
         }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
         Text("اشیاء", fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = {
+                val item = LabelElement(type = ElementType.QR, content = "https://", width = .45f, height = .7f, layer = (elements.maxOfOrNull { it.layer } ?: 0) + 1)
+                elements = elements + item; selectedElementId = item.id
+            }, modifier = Modifier.weight(1f)) { Text("QR شامل کریں") }
+            OutlinedButton(onClick = {
+                val item = LabelElement(type = ElementType.BARCODE, content = "123456789", width = .8f, height = .35f, layer = (elements.maxOfOrNull { it.layer } ?: 0) + 1)
+                elements = elements + item; selectedElementId = item.id
+            }, modifier = Modifier.weight(1f)) { Text("بارکوڈ شامل کریں") }
+        }
         elements.sortedByDescending { it.layer }.forEach { item ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(selected = selectedElementId == item.id, onClick = { selectedElementId = item.id }, label = { Text(when(item.type) { ElementType.DATE -> "تاریخ: ${item.content}"; ElementType.IMAGE -> "تصویر"; ElementType.QR -> "QR"; ElementType.BARCODE -> "بارکوڈ"; else -> item.content.take(18) }) })
@@ -302,8 +312,18 @@ private fun LabelElementsPreview(elements: List<LabelElement>, bitmap: android.g
                 ElementType.TEXT, ElementType.DATE -> Text(element.content, color = Color(element.color),
                     fontSize = element.fontSize.sp, fontWeight = if (element.bold) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center, modifier = itemModifier)
-                ElementType.QR -> Text("QR: " + element.content, modifier = itemModifier, textAlign = TextAlign.Center)
-                ElementType.BARCODE -> Text("|||| " + element.content + " ||||", modifier = itemModifier, textAlign = TextAlign.Center)
+                ElementType.QR, ElementType.BARCODE -> {
+                    val codeBitmap = remember(element.id, element.content, element.type) {
+                        val format = if (element.type == ElementType.QR) com.google.zxing.BarcodeFormat.QR_CODE else com.google.zxing.BarcodeFormat.CODE_128
+                        runCatching {
+                            val matrix = com.google.zxing.MultiFormatWriter().encode(element.content, format, 240, 120)
+                            android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888).also { bmp ->
+                                for (x in 0 until matrix.width) for (y in 0 until matrix.height) bmp.setPixel(x, y, if (matrix.get(x,y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                            }
+                        }.getOrNull()
+                    }
+                    if (codeBitmap != null) Image(codeBitmap.asImageBitmap(), null, modifier = itemModifier, contentScale = ContentScale.FillBounds)
+                }
             }
         }
     }
