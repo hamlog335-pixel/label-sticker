@@ -85,6 +85,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: Exception) { }
             imageUri = uri.toString()
+            val item = LabelElement(type = ElementType.IMAGE, content = uri.toString(), layer = (elements.maxOfOrNull { it.layer } ?: 0) + 1)
+            elements = elements + item
+            selectedElementId = item.id
         }
     }
 
@@ -183,7 +186,12 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("اپنا متن لکھیں", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            TextButton(onClick = { val date = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date()); labelText = if (labelText.isBlank()) date else "$labelText\n$date" }) { Icon(Icons.Default.Add, contentDescription = null); Text("تاریخ") }
+            TextButton(onClick = {
+                val date = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date())
+                val item = LabelElement(type = ElementType.DATE, content = date, layer = (elements.maxOfOrNull { it.layer } ?: 0) + 1)
+                elements = elements + item
+                selectedElementId = item.id
+            }) { Icon(Icons.Default.Add, contentDescription = null); Text("تاریخ") }
         }
         OutlinedTextField(value = labelText, onValueChange = { labelText = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
         Text("اشیاء", fontWeight = FontWeight.Bold)
