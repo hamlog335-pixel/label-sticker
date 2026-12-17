@@ -123,7 +123,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     }.start()
                 }) { Text(if (printing) "پرنٹ ہو رہا ہے..." else "پرنٹ کریں") }
             },
-            dismissButton = { TextButton(enabled = !printing, onClick = { showPrintPreview = false }) { Text("واپس") } }
+            dismissButton = { IconButton(enabled = !printing, onClick = { showPrintPreview = false }) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") } }
         )
     }
 
