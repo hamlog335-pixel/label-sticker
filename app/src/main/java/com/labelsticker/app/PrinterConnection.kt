@@ -47,20 +47,8 @@ object BixolonPrinterManager {
             ?: throw IllegalStateException("اس فون میں بلوٹوتھ دستیاب نہیں ہے۔")
         if (!adapter.isEnabled) throw IllegalStateException("براہِ کرم فون کا بلوٹوتھ آن کریں۔")
         return try {
-            // Show all Android-paired devices, even when the printer itself is powered off.
+            // Keep the paired-device list visible even when a paired printer is powered off.
             adapter.bondedDevices?.toList().orEmpty()
-                .filter { device ->
-                    try {
-                        val deviceName = device.name.orEmpty()
-                        deviceName.contains("BIXOLON", ignoreCase = true) ||
-                            deviceName.contains("Sewoo", ignoreCase = true) ||
-                            deviceName.contains("Label", ignoreCase = true) ||
-                            device.address == context.getSharedPreferences("label_sticker_designs", 0)
-                                .getString("printer_address", null)
-                    } catch (_: SecurityException) {
-                        false
-                    }
-                }
         } catch (e: SecurityException) {
             throw IllegalStateException("بلو ٹوتھ کی اجازت درکار ہے۔", e)
         } catch (e: Exception) {
