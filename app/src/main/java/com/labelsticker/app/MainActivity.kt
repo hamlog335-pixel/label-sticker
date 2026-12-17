@@ -319,15 +319,18 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
         saved = true
     }
 
-    Column(
-        Modifier.fillMaxSize().background(PageColor).verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().background(PageColor)) {
+        Row(
+            Modifier.fillMaxWidth().background(PageColor).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Blue) }
             Text("Printer settings", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         SettingsSectionTitle("Bluetooth")
         Card(onClick = onBluetoothClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -378,6 +381,16 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Save settings") }
         if (saved) Text("Settings saved on this device", color = Color(0xFF15803D), fontSize = 12.sp)
+            SettingsSectionTitle("About")
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Developed by Ameer Bin Meer", color = Color(0xFF17233D), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Divider(color = Color(0xFFE0E0E0))
+                    val appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "Unknown"
+                    Text("App Version: $appVersion", color = Color(0xFF555555), fontSize = 14.sp)
+                }
+            }
+        }
     }
 }
 
