@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -117,29 +119,47 @@ fun LabelStickerApp() {
                 containerColor = PageColor,
                 bottomBar = {
                     NavigationBar(containerColor = Color.White) {
+                        val navColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Blue,
+                            selectedTextColor = Blue,
+                            indicatorColor = LightBlue,
+                            unselectedIconColor = Color(0xFF7A8794),
+                            unselectedTextColor = Color(0xFF7A8794)
+                        )
                         NavigationBarItem(
                             selected = true,
                             onClick = {},
-                            icon = { Icon(Icons.Default.LocalOffer, null) },
-                            label = { Text("Home") }
+                            icon = { Icon(Icons.Default.Home, contentDescription = "Home", modifier = Modifier.size(22.dp)) },
+                            label = { Text("Home", fontWeight = FontWeight.SemiBold) },
+                            colors = navColors
+                        )
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = { showSettings = true },
+                            icon = { Icon(Icons.Default.Menu, contentDescription = "Menu", modifier = Modifier.size(22.dp)) },
+                            label = { Text("Menu", fontWeight = FontWeight.SemiBold) },
+                            colors = navColors
                         )
                         NavigationBarItem(
                             selected = false,
                             onClick = { showDesigner = true },
-                            icon = { Icon(Icons.Default.Add, null) },
-                            label = { Text("New") }
+                            icon = { Icon(Icons.Default.Add, contentDescription = "Plus", modifier = Modifier.size(25.dp)) },
+                            label = { Text("Plus", fontWeight = FontWeight.Bold) },
+                            colors = navColors
                         )
                         NavigationBarItem(
                             selected = false,
                             onClick = { showSaved = true },
-                            icon = { Icon(Icons.Default.FolderOpen, null) },
-                            label = { Text("Designs") }
+                            icon = { Icon(Icons.Default.FolderOpen, contentDescription = "Design", modifier = Modifier.size(22.dp)) },
+                            label = { Text("Design", fontWeight = FontWeight.SemiBold) },
+                            colors = navColors
                         )
                         NavigationBarItem(
                             selected = false,
                             onClick = { showPrinterDialog = true },
-                            icon = { Icon(Icons.Default.Bluetooth, null) },
-                            label = { Text("Bluetooth") }
+                            icon = { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth", modifier = Modifier.size(22.dp)) },
+                            label = { Text("Bluetooth", fontWeight = FontWeight.SemiBold) },
+                            colors = navColors
                         )
                     }
                 }
