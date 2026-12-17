@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -116,6 +117,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var extraObjects by remember(initialLabel) { mutableStateOf(DesignObject.decode(initialLabel?.extraObjectsJson)) }
     var selectedExtraId by remember { mutableStateOf<String?>(null) }
     var selectedBounds by remember { mutableStateOf<Rect?>(null) }
+    fun selectElement(type: String, extraId: String? = null) {
+        selectedObject = type
+        selectedExtraId = extraId
+        selectedBounds = null
+    }
     var overflowKeys by remember { mutableStateOf(setOf<String>()) }
     var canvasZoom by remember { mutableFloatStateOf(1f) }
     var canvasPanX by remember { mutableFloatStateOf(0f) }
@@ -186,18 +192,18 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                 val previewWidth = minOf(maxWidth, previewHeight * safeRatio, (width * previewDpPerMm).dp)
                                 Box(Modifier.width(previewWidth).height(previewWidth / safeRatio).clip(RoundedCornerShape(6.dp)).background(Color.White).then(if (frameStyle > 0) Modifier.border(if (frameStyle == 3) 3.dp else 1.dp, Color.Black, RoundedCornerShape(4.dp)) else Modifier), contentAlignment = Alignment.Center) {
 
-                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "Label image", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "IMAGE"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "IMAGE"; selectedExtraId = null }) { change, drag -> change.consume(); imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "IMAGE") Modifier.selectionOutline() else Modifier).graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
-                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT"; selectedExtraId = null }, onDoubleTap = { selectedObject = "TEXT"; selectedExtraId = null; showTextEditor = true }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "TEXT"; selectedExtraId = null }) { change, drag -> change.consume(); textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "TEXT") Modifier.selectionOutline() else Modifier).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
+                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "Label image", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { selectElement("IMAGE") }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("IMAGE") }) { change, drag -> change.consume(); imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "IMAGE") Modifier.selectionOutline() else Modifier).graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
+                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectElement("TEXT") }, onDoubleTap = { selectElement("TEXT"); showTextEditor = true }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("TEXT") }) { change, drag -> change.consume(); textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "TEXT") Modifier.selectionOutline() else Modifier).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
                                 if (secondLabelText.isNotBlank()) {
-                                    Text(secondLabelText, color = Color(0xFF17233D), fontSize = secondFontSize.sp, fontWeight = if (secondBold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT2"; selectedExtraId = null }, onDoubleTap = { selectedObject = "TEXT2"; selectedExtraId = null; showTextEditor = true }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "TEXT2"; selectedExtraId = null }) { change, drag -> change.consume(); secondOffsetX = (secondOffsetX + drag.x / size.width).coerceIn(-1f, 1f); secondOffsetY = (secondOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "TEXT2") Modifier.selectionOutline() else Modifier).graphicsLayer { translationX = secondOffsetX * size.width; translationY = secondOffsetY * size.height })
+                                    Text(secondLabelText, color = Color(0xFF17233D), fontSize = secondFontSize.sp, fontWeight = if (secondBold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).pointerInput(Unit) { detectTapGestures(onTap = { selectElement("TEXT2") }, onDoubleTap = { selectElement("TEXT2"); showTextEditor = true }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("TEXT2") }) { change, drag -> change.consume(); secondOffsetX = (secondOffsetX + drag.x / size.width).coerceIn(-1f, 1f); secondOffsetY = (secondOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "TEXT2") Modifier.selectionOutline() else Modifier).graphicsLayer { translationX = secondOffsetX * size.width; translationY = secondOffsetY * size.height })
                                 }
                                 if (qrBitmap != null) Image(qrBitmap!!.asImageBitmap(), contentDescription = "QR Code", contentScale = ContentScale.Fit, modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * 45).dp, y = (qrOffsetY * 45).dp).size(76.dp * qrScale))
                                 if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = "Barcode", contentScale = ContentScale.Fit, modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * 45).dp, y = (barcodeOffsetY * 45).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale))
                                 extraObjects.forEach { obj ->
                                     if (obj.type == "TEXT") {
                                         Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal,
-                                            modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }, onDoubleTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }) }
-                                                .pointerInput(obj.id) { detectDragGestures(onDragStart = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }
+                                            modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectElement("EXTRA_TEXT", obj.id) }, onDoubleTap = { selectElement("EXTRA_TEXT", obj.id); showTextEditor = true }) }
+                                                .pointerInput(obj.id) { detectDragGestures(onDragStart = { selectElement("EXTRA_TEXT", obj.id) }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }
                                                 .then(if (selectedObject == "EXTRA_TEXT" && selectedExtraId == obj.id) Modifier.selectionOutline() else Modifier)
                                                 .zIndex(if (selectedObject == "EXTRA_TEXT" && selectedExtraId == obj.id) 10f else 0f)
                                                 .graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height }
@@ -206,8 +212,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                         val previewExtraBitmap = remember(obj.imageUri) { try { context.contentResolver.openInputStream(android.net.Uri.parse(obj.imageUri))?.use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null } }
                                         if (previewExtraBitmap != null) Image(previewExtraBitmap.asImageBitmap(), contentDescription = "Extra sticker image", contentScale = ContentScale.Fit,
                                             modifier = Modifier.size(72.dp * obj.scale)
-                                                .pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) }
-                                                .pointerInput(obj.id) { detectDragGestures(onDragStart = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }
+                                                .pointerInput(obj.id) { detectTapGestures(onTap = { selectElement("EXTRA_IMAGE", obj.id) }) }
+                                                .pointerInput(obj.id) { detectDragGestures(onDragStart = { selectElement("EXTRA_IMAGE", obj.id) }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }
                                                 .then(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) Modifier.selectionOutline() else Modifier)
                                                 .zIndex(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) 10f else 0f)
                                                 .graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height }
@@ -506,11 +512,15 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         }
                         .background(Color.White)
                         .pointerInput(Unit) {
-                            detectTapGestures(onTap = {
-                                selectedObject = ""
-                                selectedExtraId = null
-                                selectedBounds = null
-                            })
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = true)
+                                val up = waitForUpOrCancellation()
+                                if (up != null) {
+                                    selectedObject = ""
+                                    selectedExtraId = null
+                                    selectedBounds = null
+                                }
+                            }
                         }
                         .pointerInput(selectedObject, selectedExtraId, selectedBounds) {
                             awaitEachGesture {
@@ -556,15 +566,15 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             contentDescription = "Sticker image",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
-                                .pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "IMAGE"; selectedExtraId = null }) }
-                                .pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "IMAGE"; selectedExtraId = null }) { change, drag -> change.consume(); imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }
-                                .then(if (selectedObject == "IMAGE") Modifier.selectionOutline().onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier)
+                                .pointerInput(Unit) { detectTapGestures(onTap = { selectElement("IMAGE") }) }
+                                .pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("IMAGE") }) { change, drag -> change.consume(); imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }
+                                .then(if (selectedObject == "IMAGE") Modifier.selectionOutline() else Modifier)
                                 .zIndex(if (selectedObject == "IMAGE") 10f else 0f)
                                 .graphicsLayer {
                                 scaleX = imageScale; scaleY = imageScale
                                 translationX = imageOffsetX * size.width
                                 translationY = imageOffsetY * size.height
-                            }.trackOverflow("IMAGE", updateOverflow)
+                            }.then(if (selectedObject == "IMAGE") Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("IMAGE", updateOverflow)
                         )
                     }
                     Text(
@@ -575,21 +585,21 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif },
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(6.dp)
-                            .pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT"; selectedExtraId = null }, onDoubleTap = { selectedObject = "TEXT"; selectedExtraId = null; showTextEditor = true }) }
-                            .pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "TEXT"; selectedExtraId = null }) { change, drag -> change.consume(); textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }
-                            .then(if (selectedObject == "TEXT") Modifier.selectionOutline().onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier)
+                            .pointerInput(Unit) { detectTapGestures(onTap = { selectElement("TEXT") }, onDoubleTap = { selectElement("TEXT"); showTextEditor = true }) }
+                            .pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("TEXT") }) { change, drag -> change.consume(); textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }
+                            .then(if (selectedObject == "TEXT") Modifier.selectionOutline() else Modifier)
                             .zIndex(if (selectedObject == "TEXT") 10f else 0f)
                             .graphicsLayer {
                             translationX = textOffsetX * size.width
                             translationY = textOffsetY * size.height
-                        }.trackOverflow("TEXT", updateOverflow)
+                        }.then(if (selectedObject == "TEXT") Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("TEXT", updateOverflow)
                     )
                     extraObjects.forEach { obj ->
                         if (obj.type == "TEXT") {
-                            Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }, onDoubleTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }) }.pointerInput(obj.id) { detectDragGestures(onDragStart = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }.then(if (selectedObject == "EXTRA_TEXT" && selectedExtraId == obj.id) Modifier.selectionOutline().onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).zIndex(if ((selectedObject == "EXTRA_TEXT" || selectedObject == "EXTRA_IMAGE") && selectedExtraId == obj.id) 10f else 0f).graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height }.trackOverflow("EXTRA_TEXT_${obj.id}", updateOverflow))
+                            Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectElement("EXTRA_TEXT", obj.id) }, onDoubleTap = { selectElement("EXTRA_TEXT", obj.id); showTextEditor = true }) }.pointerInput(obj.id) { detectDragGestures(onDragStart = { selectElement("EXTRA_TEXT", obj.id) }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }.then(if (selectedObject == "EXTRA_TEXT" && selectedExtraId == obj.id) Modifier.selectionOutline() else Modifier).zIndex(if ((selectedObject == "EXTRA_TEXT" || selectedObject == "EXTRA_IMAGE") && selectedExtraId == obj.id) 10f else 0f).graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height }.then(if (selectedObject == "EXTRA_TEXT" && selectedExtraId == obj.id) Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("EXTRA_TEXT_${obj.id}", updateOverflow))
                         } else if (obj.type == "IMAGE" && obj.imageUri != null) {
                             val extraBitmap = remember(obj.imageUri) { try { context.contentResolver.openInputStream(android.net.Uri.parse(obj.imageUri))?.use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null } }
-                            if (extraBitmap != null) Image(extraBitmap.asImageBitmap(), contentDescription = "Extra sticker image", contentScale = ContentScale.Fit, modifier = Modifier.size(72.dp * obj.scale).pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) }.pointerInput(obj.id) { detectDragGestures(onDragStart = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }.then(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) Modifier.selectionOutline().onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).zIndex(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) 10f else 0f).graphicsLayer { scaleX = 1f; scaleY = 1f; translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height }.trackOverflow("EXTRA_IMAGE_${obj.id}", updateOverflow))
+                            if (extraBitmap != null) Image(extraBitmap.asImageBitmap(), contentDescription = "Extra sticker image", contentScale = ContentScale.Fit, modifier = Modifier.size(72.dp * obj.scale).pointerInput(obj.id) { detectTapGestures(onTap = { selectElement("EXTRA_IMAGE", obj.id) }) }.pointerInput(obj.id) { detectDragGestures(onDragStart = { selectElement("EXTRA_IMAGE", obj.id) }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }.then(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) Modifier.selectionOutline() else Modifier).zIndex(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) 10f else 0f).graphicsLayer { scaleX = 1f; scaleY = 1f; translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height }.then(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("EXTRA_IMAGE_${obj.id}", updateOverflow))
                         }
                     }
                     if (secondLabelText.isNotBlank()) {
@@ -601,20 +611,20 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif },
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(6.dp)
-                                .pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "TEXT2"; selectedExtraId = null }, onDoubleTap = { selectedObject = "TEXT2"; selectedExtraId = null; showTextEditor = true }) }
-                                .pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "TEXT2"; selectedExtraId = null }) { change, drag -> change.consume(); secondOffsetX = (secondOffsetX + drag.x / size.width).coerceIn(-1f, 1f); secondOffsetY = (secondOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }
-                                .then(if (selectedObject == "TEXT2") Modifier.selectionOutline().onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier)
+                                .pointerInput(Unit) { detectTapGestures(onTap = { selectElement("TEXT2") }, onDoubleTap = { selectElement("TEXT2"); showTextEditor = true }) }
+                                .pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("TEXT2") }) { change, drag -> change.consume(); secondOffsetX = (secondOffsetX + drag.x / size.width).coerceIn(-1f, 1f); secondOffsetY = (secondOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }
+                                .then(if (selectedObject == "TEXT2") Modifier.selectionOutline() else Modifier)
                                 .zIndex(if (selectedObject == "TEXT2") 10f else 0f)
                                 .graphicsLayer {
                                 translationX = secondOffsetX * size.width
                                 translationY = secondOffsetY * size.height
-                            }.trackOverflow("TEXT2", updateOverflow)
+                            }.then(if (selectedObject == "TEXT2") Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("TEXT2", updateOverflow)
                         )
                     }
                     if (qrBitmap != null) Image(qrBitmap!!.asImageBitmap(), contentDescription = "QR Code", contentScale = ContentScale.Fit,
-                        modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * stickerWidth.value).dp, y = (qrOffsetY * stickerHeight.value).dp).size(76.dp * qrScale).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "QR"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "QR"; selectedExtraId = null }) { change, drag -> change.consume(); qrOffsetX = (qrOffsetX + drag.x / size.width).coerceIn(-1f, 1f); qrOffsetY = (qrOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "QR") Modifier.selectionOutline().onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).zIndex(if (selectedObject == "QR") 10f else 0f).trackOverflow("QR", updateOverflow))
+                        modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * stickerWidth.value).dp, y = (qrOffsetY * stickerHeight.value).dp).size(76.dp * qrScale).pointerInput(Unit) { detectTapGestures(onTap = { selectElement("QR") }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("QR") }) { change, drag -> change.consume(); qrOffsetX = (qrOffsetX + drag.x / size.width).coerceIn(-1f, 1f); qrOffsetY = (qrOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "QR") Modifier.selectionOutline() else Modifier).zIndex(if (selectedObject == "QR") 10f else 0f).then(if (selectedObject == "QR") Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("QR", updateOverflow))
                     if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = "Barcode", contentScale = ContentScale.Fit,
-                        modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * stickerWidth.value).dp, y = (barcodeOffsetY * stickerHeight.value).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale).pointerInput(Unit) { detectTapGestures(onTap = { selectedObject = "BARCODE"; selectedExtraId = null }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectedObject = "BARCODE"; selectedExtraId = null }) { change, drag -> change.consume(); barcodeOffsetX = (barcodeOffsetX + drag.x / size.width).coerceIn(-1f, 1f); barcodeOffsetY = (barcodeOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "BARCODE") Modifier.selectionOutline().onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).zIndex(if (selectedObject == "BARCODE") 10f else 0f).trackOverflow("BARCODE", updateOverflow))
+                        modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * stickerWidth.value).dp, y = (barcodeOffsetY * stickerHeight.value).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale).pointerInput(Unit) { detectTapGestures(onTap = { selectElement("BARCODE") }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("BARCODE") }) { change, drag -> change.consume(); barcodeOffsetX = (barcodeOffsetX + drag.x / size.width).coerceIn(-1f, 1f); barcodeOffsetY = (barcodeOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "BARCODE") Modifier.selectionOutline() else Modifier).zIndex(if (selectedObject == "BARCODE") 10f else 0f).then(if (selectedObject == "BARCODE") Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("BARCODE", updateOverflow))
                 }
                     androidx.compose.foundation.Canvas(
                     Modifier.width(stickerWidth).height(stickerHeight)
