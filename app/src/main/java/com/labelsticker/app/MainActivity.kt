@@ -253,8 +253,8 @@ fun QuickCard(
 fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("label_sticker_designs", 0) }
-    var width by remember { mutableStateOf(prefs.getInt("default_width", 30).toString()) }
-    var height by remember { mutableStateOf(prefs.getInt("default_height", 19).toString()) }
+    var width by remember { mutableStateOf(prefs.getInt("default_width", 38).toString()) }
+    var height by remember { mutableStateOf(prefs.getInt("default_height", 28).toString()) }
     var direction by remember { mutableStateOf(prefs.getString("print_direction", "Top to bottom") ?: "Top to bottom") }
     var copies by remember { mutableStateOf(prefs.getInt("print_copies", 1).toString()) }
     var sets by remember { mutableStateOf(prefs.getInt("print_sets", 1).toString()) }
@@ -272,8 +272,8 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
 
     fun persist() {
         prefs.edit()
-            .putInt("default_width", width.toIntOrNull() ?: 30)
-            .putInt("default_height", height.toIntOrNull() ?: 19)
+            .putInt("default_width", width.toIntOrNull() ?: 38)
+            .putInt("default_height", height.toIntOrNull() ?: 28)
             .putString("print_direction", direction)
             .putInt("print_copies", copies.toIntOrNull() ?: 1)
             .putInt("print_sets", sets.toIntOrNull() ?: 1)
