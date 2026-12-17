@@ -277,6 +277,11 @@ object BixolonPrinterManager {
                         else -> android.graphics.Typeface.SANS_SERIF
                     }
                     typeface = android.graphics.Typeface.create(base, if (item.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                    if (item.fontFamily == "Wide") {
+                        val targetWidth = widthDots * 0.88f
+                        val measuredWidth = measureText(item.text).coerceAtLeast(1f)
+                        textScaleX = targetWidth / measuredWidth
+                    }
                 }
                 val lines = item.text.lines()
                 val lineHeight = extraPaint.fontMetrics.descent - extraPaint.fontMetrics.ascent

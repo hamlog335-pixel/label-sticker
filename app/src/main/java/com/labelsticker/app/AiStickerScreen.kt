@@ -92,7 +92,7 @@ fun AiStickerScreen(onBack: () -> Unit) {
             barcodeScale = 1f,
             barcodeOffsetY = 0.12f,
             extraObjectsJson = DesignObject.encode(
-                listOf(DesignObject(type = "TEXT", text = dateAndCost.toList().joinToString(" "), fontSize = 15f, bold = true, offsetY = 0.38f))
+                listOf(DesignObject(type = "TEXT", text = dateAndCost.toList().joinToString(" "), fontSize = 15f, bold = true, fontFamily = "Wide", offsetY = 0.38f))
             )
         )
     }
