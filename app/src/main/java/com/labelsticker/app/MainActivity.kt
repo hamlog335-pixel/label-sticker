@@ -383,3 +383,48 @@ fun QuickCard(
         }
     }
 }
+
+
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("label_sticker_designs", 0) }
+    val options = listOf("30 × 19 ملی میٹر" to (30 to 19), "28 × 38 ملی میٹر" to (28 to 38), "50 × 50 ملی میٹر" to (50 to 50))
+    var selected by remember {
+        mutableIntStateOf(options.indexOfFirst {
+            it.second.first == prefs.getInt("default_width", 30) && it.second.second == prefs.getInt("default_height", 19)
+        }.coerceAtLeast(0))
+    }
+    Column(Modifier.fillMaxSize().background(PageColor).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("واپس") }
+            Text("سیٹنگز", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("نئے لیبل کا ڈیفالٹ سائز", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text("یہ سائز ہر نئے ڈیزائن میں پہلے سے منتخب ہوگا۔")
+        options.forEachIndexed { index, option ->
+            Card(onClick = { selected = index }, colors = CardDefaults.cardColors(containerColor = if (selected == index) LightBlue else Color.White)) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = selected == index, onClick = { selected = index })
+                    Spacer(Modifier.width(8.dp))
+                    Text(option.first, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+        Button(onClick = {
+            val size = options[selected].second
+            prefs.edit().putInt("default_width", size.first).putInt("default_height", size.second).apply()
+            Toast.makeText(context, "ڈیفالٹ سائز محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
+        }, modifier = Modifier.fillMaxWidth()) { Text("سیٹنگ محفوظ کریں") }
+        Divider()
+        Text("پرنٹر", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text(BixolonPrinterManager.connectedName?.let { "منسلک پرنٹر: $it" } ?: "ابھی کوئی پرنٹر منسلک نہیں")
+        if (BixolonPrinterManager.isConnected()) {
+            OutlinedButton(onClick = {
+                BixolonPrinterManager.disconnect()
+                Toast.makeText(context, "پرنٹر منقطع ہوگیا", Toast.LENGTH_SHORT).show()
+            }, modifier = Modifier.fillMaxWidth()) { Text("پرنٹر منقطع کریں") }
+        }
+        Text("لیبل اسٹیکر ایپ", color = Color.Gray, fontSize = 12.sp)
+    }
+}
