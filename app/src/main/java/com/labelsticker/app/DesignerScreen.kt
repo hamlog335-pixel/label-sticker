@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -113,7 +114,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)).then(if (frameStyle == 0) Modifier else Modifier.border(if (frameStyle == 2) 3.dp else 1.dp, Color(0xFF17233D), RoundedCornerShape(if (frameStyle == 5) 0.dp else 6.dp))), contentAlignment = Alignment.Center) {
-                                LabelElementsPreview(elements, labelImage)
+                                LabelElementsPreview(elements, labelImage, selectedElementId) { selectedElementId = it }
                             }
                         }
                     }
@@ -267,7 +268,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
 }
 
 @Composable
-private fun LabelElementsPreview(elements: List<LabelElement>, bitmap: android.graphics.Bitmap?) {
+private fun LabelElementsPreview(elements: List<LabelElement>, bitmap: android.graphics.Bitmap?, selectedId: Long?, onSelect: (Long) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         elements.sortedBy { it.layer }.forEach { element ->
             val itemModifier = Modifier
@@ -275,6 +276,8 @@ private fun LabelElementsPreview(elements: List<LabelElement>, bitmap: android.g
                 .offset(x = maxWidth * (element.x - .5f), y = maxHeight * (element.y - .5f))
                 .width(maxWidth * element.width.coerceIn(.05f, 1f))
                 .height(maxHeight * element.height.coerceIn(.05f, 1f))
+                .then(if (selectedId == element.id) Modifier.border(1.dp, Color(0xFF1765E8)) else Modifier)
+                .clickable { onSelect(element.id) }
                 .graphicsLayer {
                     rotationZ = element.rotation
                     scaleX = if (element.flipX) -1f else 1f
