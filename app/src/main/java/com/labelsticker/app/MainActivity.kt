@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.FolderOpen
@@ -68,7 +69,7 @@ fun LabelStickerApp() {
     var showSaved by remember { mutableStateOf(false) }
     var showRecent by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-    var showDefaults by remember { mutableStateOf(false) }
+    var showAiStickers by remember { mutableStateOf(false) }
     var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
     var showPrinterDialog by remember { mutableStateOf(false) }
     var showExitConfirm by remember { mutableStateOf(false) }
@@ -93,8 +94,8 @@ fun LabelStickerApp() {
             showRecent = false
         } else if (showSettings) {
             showSettings = false
-        } else if (showDefaults) {
-            showDefaults = false
+        } else if (showAiStickers) {
+            showAiStickers = false
         } else if (showExitConfirm) {
             showExitConfirm = false
         } else {
@@ -143,8 +144,8 @@ fun LabelStickerApp() {
                 }
             )
         }
-        if (showDefaults) {
-            DefaultStickersScreen(onBack = { showDefaults = false }, onChoose = { label -> editingLabel = label; showDefaults = false; showDesigner = true })
+        if (showAiStickers) {
+            AiStickerScreen(onBack = { showAiStickers = false }, onOpenEditor = { label -> editingLabel = label; showAiStickers = false; showDesigner = true })
         } else if (showSettings) {
             SettingsScreen(
                 onBack = { showSettings = false },
@@ -255,10 +256,10 @@ fun LabelStickerApp() {
                             modifier = Modifier.weight(1f)
                         ) { showRecent = true }
                         QuickCard(
-                            title = uiText("Default Stickers"),
-                            icon = { Icon(Icons.Default.LocalOffer, null, tint = Blue, modifier = Modifier.size(26.dp)) },
+                            title = uiText("AI Sticker"),
+                            icon = { Icon(Icons.Default.AutoAwesome, null, tint = Blue, modifier = Modifier.size(26.dp)) },
                             modifier = Modifier.weight(1f)
-                        ) { showDefaults = true }
+                        ) { showAiStickers = true }
                     }
 
                     Card(
