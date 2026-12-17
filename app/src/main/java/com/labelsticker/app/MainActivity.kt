@@ -225,22 +225,6 @@ fun LabelStickerApp() {
                         }
                     }
 
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Recent Labels", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { showSaved = true }) { Text("See All") }
-                    }
-
-                    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(Icons.Default.History, null, tint = Blue, modifier = Modifier.size(40.dp))
-                            Spacer(Modifier.height(8.dp))
-                            Text("No labels yet", fontWeight = FontWeight.Bold)
-                            Text("Your recent designs will appear here.", color = Color.Gray, fontSize = 12.sp)
-                        }
-                    }
                 }
             }
         }
