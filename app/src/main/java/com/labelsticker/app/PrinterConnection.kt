@@ -145,6 +145,27 @@ object BixolonPrinterManager {
             canvas.drawText(line, widthDots / 2f + label.textOffsetX.coerceIn(-1f, 1f) * widthDots, baseline, paint)
             baseline += lineHeight
         }
+        if (!label.secondText.isNullOrBlank()) {
+            val secondPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.rgb(23, 35, 61)
+                textAlign = android.graphics.Paint.Align.CENTER
+                textSize = (label.secondFontSize * dpi / 160f).coerceIn(12f, heightDots * 0.65f)
+                val base = when (label.fontFamily) {
+                    "Serif" -> android.graphics.Typeface.SERIF
+                    "Mono" -> android.graphics.Typeface.MONOSPACE
+                    else -> android.graphics.Typeface.SANS_SERIF
+                }
+                typeface = android.graphics.Typeface.create(base, if (label.secondBold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            }
+            val secondLines = label.secondText.lines()
+            val secondLineHeight = secondPaint.fontMetrics.descent - secondPaint.fontMetrics.ascent
+            var secondBaseline = (heightDots - secondLineHeight * secondLines.size) / 2f - secondPaint.fontMetrics.ascent +
+                label.secondOffsetY.coerceIn(-1f, 1f) * heightDots
+            secondLines.forEach { line ->
+                canvas.drawText(line, widthDots / 2f + label.secondOffsetX.coerceIn(-1f, 1f) * widthDots, secondBaseline, secondPaint)
+                secondBaseline += secondLineHeight
+            }
+        }
         try {
             val prefs = context.getSharedPreferences("label_sticker_designs", 0)
             val direction = prefs.getString("print_direction", "Top to bottom") ?: "Top to bottom"
