@@ -108,8 +108,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)).then(if (frameStyle == 0) Modifier else Modifier.border(if (frameStyle == 2) 3.dp else 1.dp, Color(0xFF17233D), RoundedCornerShape(if (frameStyle == 5) 0.dp else 6.dp))), contentAlignment = Alignment.Center) {
-                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
-                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp))
+                                LabelElementsPreview(elements, labelImage)
                             }
                         }
                     }
@@ -145,8 +144,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).clip(RoundedCornerShape(8.dp)).background(colors[selectedColor], RoundedCornerShape(8.dp)).then(if (frameStyle == 0) Modifier else Modifier.border(if (frameStyle == 2) 3.dp else 1.dp, Color(0xFF17233D), RoundedCornerShape(if (frameStyle == 5) 0.dp else 8.dp))), contentAlignment = Alignment.Center) {
-                    if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", modifier = Modifier.fillMaxSize())
-                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
+                    LabelElementsPreview(elements, labelImage)
                 }
             }
         }
