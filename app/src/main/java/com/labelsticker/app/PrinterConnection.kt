@@ -79,9 +79,9 @@ object BixolonPrinterManager {
             sdk.setLength(heightDots, 0, 0, BixolonLabelPrinter.MEDIA_TYPE_GAP)
             val drawResult = sdk.drawBitmap(bitmap, 0, 0, widthDots, heightDots, true)
             if (drawResult != 0) throw IllegalStateException("لیبل تیار نہیں ہو سکا، کوڈ: $drawResult")
-            val printResult = sdk.print(1, 1)
+            val printResult = sdk.print(1, copies.coerceIn(1, 999))
             if (printResult != 0) throw IllegalStateException("پرنٹ کمانڈ ناکام، کوڈ: $printResult")
-            return "پرنٹ کمانڈ بھیج دی گئی"
+            return "$copies اسٹیکر پرنٹ کرنے کی کمانڈ بھیج دی گئی"
         } finally {
             bitmap.recycle()
         }
