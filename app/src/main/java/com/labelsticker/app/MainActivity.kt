@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
 fun LabelStickerApp() {
     val context = LocalContext.current
     var showDesigner by remember { mutableStateOf(false) }
+    var showSaved by remember { mutableStateOf(false) }
+    var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
 
     MaterialTheme(
         colorScheme = lightColorScheme(
@@ -57,8 +59,10 @@ fun LabelStickerApp() {
             surface = Color.White
         )
     ) {
-        if (showDesigner) {
-            DesignerScreen(onBack = { showDesigner = false })
+        if (showSaved) {
+            SavedDesignsScreen(onBack = { showSaved = false }, onEdit = { label -> editingLabel = label; showSaved = false; showDesigner = true })
+        } else if (showDesigner) {
+            DesignerScreen(onBack = { showDesigner = false; editingLabel = null }, initialLabel = editingLabel)
         } else {
         Scaffold(
             containerColor = PageColor,
@@ -80,9 +84,7 @@ fun LabelStickerApp() {
                     )
                     NavigationBarItem(
                         selected = false,
-                        onClick = {
-                            Toast.makeText(context, "Coming soon", Toast.LENGTH_SHORT).show()
-                        },
+                        onClick = { showSaved = true },
                         icon = { Icon(Icons.Default.FolderOpen, null) },
                         label = { Text("Designs") }
                     )
@@ -205,7 +207,7 @@ fun LabelStickerApp() {
                         icon = { Icon(Icons.Default.FolderOpen, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Toast.makeText(context, "My Designs coming soon", Toast.LENGTH_SHORT).show()
+                        showSaved = true
                     }
 
                     QuickCard(
@@ -272,7 +274,7 @@ fun LabelStickerApp() {
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = {
-                        Toast.makeText(context, "No recent labels yet", Toast.LENGTH_SHORT).show()
+                        showSaved = true
                     }) {
                         Text("See All")
                     }
