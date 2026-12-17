@@ -20,7 +20,11 @@ data class LabelElement(
     val color: Int = android.graphics.Color.rgb(23, 35, 61),
     val layer: Int = 0,
     val flipX: Boolean = false,
-    val flipY: Boolean = false
+    val flipY: Boolean = false,
+    val cropLeft: Float = 0f,
+    val cropTop: Float = 0f,
+    val cropWidth: Float = 1f,
+    val cropHeight: Float = 1f
 )
 
 data class SavedLabel(
@@ -62,7 +66,9 @@ object LabelStorage {
         rotation = o.optDouble("rotation", 0.0).toFloat(),
         fontSize = o.optDouble("fontSize", 22.0).toFloat(), bold = o.optBoolean("bold", true),
         color = o.optInt("color", android.graphics.Color.rgb(23, 35, 61)),
-        layer = o.optInt("layer", 0), flipX = o.optBoolean("flipX"), flipY = o.optBoolean("flipY")
+        layer = o.optInt("layer", 0), flipX = o.optBoolean("flipX"), flipY = o.optBoolean("flipY"),
+        cropLeft = o.optDouble("cropLeft", 0.0).toFloat(), cropTop = o.optDouble("cropTop", 0.0).toFloat(),
+        cropWidth = o.optDouble("cropWidth", 1.0).toFloat(), cropHeight = o.optDouble("cropHeight", 1.0).toFloat()
     )
 
     private fun writeElement(e: LabelElement) = JSONObject().apply {
@@ -71,7 +77,7 @@ object LabelStorage {
         put("width", e.width.toDouble()); put("height", e.height.toDouble())
         put("rotation", e.rotation.toDouble()); put("fontSize", e.fontSize.toDouble())
         put("bold", e.bold); put("color", e.color); put("layer", e.layer)
-        put("flipX", e.flipX); put("flipY", e.flipY)
+        put("flipX", e.flipX); put("flipY", e.flipY); put("cropLeft", e.cropLeft.toDouble()); put("cropTop", e.cropTop.toDouble()); put("cropWidth", e.cropWidth.toDouble()); put("cropHeight", e.cropHeight.toDouble())
     }
 
     private fun readLabel(item: JSONObject) = SavedLabel(
