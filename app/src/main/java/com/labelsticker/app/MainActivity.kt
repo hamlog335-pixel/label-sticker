@@ -67,7 +67,7 @@ fun LabelStickerApp() {
             editingLabel = null
         } else if (showSaved) {
             showSaved = false
-        } else if (showSettings) {
+        } else if (showDefaults) { DefaultStickersScreen(onBack = { showDefaults = false }, onChoose = { label -> editingLabel = label; showDefaults = false; showDesigner = true }) } else if (showSettings) {
             showSettings = false
         }
     }
@@ -164,17 +164,17 @@ fun LabelStickerApp() {
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QuickCard(
-                            title = "My\nDesigns",
+                            title = "My Stickers",
                             icon = { Icon(Icons.Default.FolderOpen, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
                         ) { showSaved = true }
 
                         QuickCard(
-                            title = "Recent\nLabels",
+                            title = "Recent Labels",
                             icon = { Icon(Icons.Default.History, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Toast.makeText(context, "Recent Labels coming soon", Toast.LENGTH_SHORT).show()
+                            showSaved = true
                         }
                     }
 
