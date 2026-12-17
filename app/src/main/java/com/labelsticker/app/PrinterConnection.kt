@@ -64,49 +64,51 @@ object BixolonPrinterManager {
             4 -> { framePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(8f, 6f), 0f); canvas.drawRect(3f, 3f, widthDots - 3f, heightDots - 3f, framePaint) }
             5 -> { val c = minOf(widthDots, heightDots) * 0.12f; canvas.drawLine(2f, 2f, c, 2f, framePaint); canvas.drawLine(2f, 2f, 2f, c, framePaint); canvas.drawLine(widthDots-2f, 2f, widthDots-c, 2f, framePaint); canvas.drawLine(widthDots-2f, 2f, widthDots-2f, c, framePaint); canvas.drawLine(2f, heightDots-2f, c, heightDots-2f, framePaint); canvas.drawLine(2f, heightDots-2f, 2f, heightDots-c, framePaint); canvas.drawLine(widthDots-2f, heightDots-2f, widthDots-c, heightDots-2f, framePaint); canvas.drawLine(widthDots-2f, heightDots-2f, widthDots-2f, heightDots-c, framePaint) }
         }
-        label.imageUri?.let { imagePath ->
-            try {
-                val source = context.contentResolver.openInputStream(android.net.Uri.parse(imagePath))?.use {
-                    android.graphics.BitmapFactory.decodeStream(it)
+        label.resolvedElements().forEach { element ->
+            val centerX = widthDots * element.x.coerceIn(0f, 1f)
+            val centerY = heightDots * element.y.coerceIn(0f, 1f)
+            val targetWidth = widthDots * element.width.coerceIn(.01f, 1f)
+            val targetHeight = heightDots * element.height.coerceIn(.01f, 1f)
+            canvas.save()
+            canvas.rotate(element.rotation, centerX, centerY)
+            canvas.scale(if (element.flipX) -1f else 1f, if (element.flipY) -1f else 1f, centerX, centerY)
+            when (element.type) {
+                ElementType.IMAGE -> try {
+                    val source = context.contentResolver.openInputStream(android.net.Uri.parse(element.content))?.use {
+                        android.graphics.BitmapFactory.decodeStream(it)
+                    }
+                    if (source != null) {
+                        val dest = android.graphics.RectF(centerX-targetWidth/2f, centerY-targetHeight/2f, centerX+targetWidth/2f, centerY+targetHeight/2f)
+                        canvas.drawBitmap(source, null, dest, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+                        source.recycle()
+                    }
+                } catch (e: Exception) { throw IllegalStateException("گیلری کی تصویر نہیں کھل سکی: ${e.message}") }
+                ElementType.TEXT, ElementType.DATE -> {
+                    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = element.color
+                        textAlign = android.graphics.Paint.Align.CENTER
+                        textSize = (element.fontSize * dpi / 160f).coerceIn(8f, targetHeight * .8f)
+                        typeface = if (element.bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+                    }
+                    val lines = element.content.lines()
+                    val lineHeight = p.fontMetrics.descent - p.fontMetrics.ascent
+                    var baseline = centerY - (lineHeight * lines.size) / 2f - p.fontMetrics.ascent
+                    lines.forEach { line ->
+                        var shown = line
+                        while (p.measureText(shown) > targetWidth && shown.isNotEmpty()) shown = shown.dropLast(1)
+                        canvas.drawText(shown, centerX, baseline, p)
+                        baseline += lineHeight
+                    }
                 }
-                if (source != null) {
-                    val imageScale = label.imageScale.coerceIn(1f, 3f)
-                    val baseScale = maxOf(widthDots.toFloat() / source.width, heightDots.toFloat() / source.height)
-                    val drawWidth = source.width * baseScale * imageScale
-                    val drawHeight = source.height * baseScale * imageScale
-                    val centerX = widthDots / 2f + label.imageOffsetX.coerceIn(-1f, 1f) * widthDots
-                    val centerY = heightDots / 2f + label.imageOffsetY.coerceIn(-1f, 1f) * heightDots
-                    val destination = android.graphics.RectF(
-                        centerX - drawWidth / 2f,
-                        centerY - drawHeight / 2f,
-                        centerX + drawWidth / 2f,
-                        centerY + drawHeight / 2f
-                    )
-                    canvas.save()
-                    canvas.clipRect(0, 0, widthDots, heightDots)
-                    canvas.drawBitmap(source, null, destination, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
-                    canvas.restore()
-                    source.recycle()
+                ElementType.QR, ElementType.BARCODE -> {
+                    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.BLACK; textAlign = android.graphics.Paint.Align.CENTER
+                        textSize = (targetHeight * .25f).coerceAtLeast(8f)
+                    }
+                    canvas.drawText(element.content, centerX, centerY, p)
                 }
-            } catch (e: Exception) {
-                throw IllegalStateException("گیلری کی تصویر نہیں کھل سکی: ${e.message}")
             }
-        }
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.rgb(23, 35, 61)
-            textAlign = android.graphics.Paint.Align.CENTER
-            textSize = (label.fontSize * dpi / 160f).coerceIn(12f, heightDots * 0.65f)
-            typeface = if (label.bold) android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD) else android.graphics.Typeface.DEFAULT
-        }
-        val maxWidth = widthDots * 0.9f
-        while (paint.measureText(label.text) > maxWidth && paint.textSize > 8f) paint.textSize -= 1f
-        val words = label.text.lines()
-        val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent
-        val totalHeight = lineHeight * words.size
-        var baseline = (heightDots - totalHeight) / 2f - paint.fontMetrics.ascent
-        words.forEach { line ->
-            canvas.drawText(line, widthDots / 2f, baseline, paint)
-            baseline += lineHeight
+            canvas.restore()
         }
         // Draw the selected frame last so artwork and text cannot cover it.
         val finalFramePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
