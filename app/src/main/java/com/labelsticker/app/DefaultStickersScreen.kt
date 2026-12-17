@@ -23,11 +23,11 @@ private val DefaultPaleBlue = Color(0xFFE8F7FC)
 @Composable
 fun DefaultStickersScreen(onBack: () -> Unit, onChoose: (SavedLabel) -> Unit) {
     val templates = listOf(
-        SavedLabel(0L, "PRICE", 30, 19, 22f, true, 0),
-        SavedLabel(0L, "SALE", 30, 19, 24f, true, 1),
-        SavedLabel(0L, "THANK YOU", 40, 30, 22f, true, 2),
-        SavedLabel(0L, "FRAGILE", 50, 30, 24f, true, 1),
-        SavedLabel(0L, "Handle with care", 50, 30, 18f, true, 0)
+        SavedLabel(0L, uiText("PRICE"), 30, 19, 22f, true, 0),
+        SavedLabel(0L, uiText("SALE"), 30, 19, 24f, true, 1),
+        SavedLabel(0L, uiText("THANK YOU"), 40, 30, 22f, true, 2),
+        SavedLabel(0L, uiText("FRAGILE"), 50, 30, 24f, true, 1),
+        SavedLabel(0L, uiText("Handle with care"), 50, 30, 18f, true, 0)
     )
     Column(Modifier.fillMaxSize().background(Color(0xFFF5FAFC)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
