@@ -62,11 +62,17 @@ object BixolonPrinterManager {
 
     fun printLabel(context: android.content.Context, label: SavedLabel, copies: Int = 1): String {
         var currentPrinter = printer
+        val bluetoothAdapter = BluetoothAdapter.getDefaultAdapter()
+        if (bluetoothAdapter == null || !bluetoothAdapter.isEnabled) {
+            throw IllegalStateException("Bluetooth printer not found. Please check your printer and try again.")
+        }
         if (currentPrinter == null || !isConnected()) {
-            if (!reconnectSaved(context)) throw IllegalStateException("Printer disconnected. Connect again using Bluetooth.")
+            if (!reconnectSaved(context)) {
+                throw IllegalStateException("Bluetooth printer not found. Please check your printer and try again.")
+            }
             currentPrinter = printer
         }
-        val sdk = currentPrinter ?: throw IllegalStateException("Printer is not connected")
+        val sdk = currentPrinter ?: throw IllegalStateException("Bluetooth printer not found. Please check your printer and try again.")
         val dpi = 203f
         val widthDots = (label.width / 25.4f * dpi).toInt().coerceAtLeast(1)
         val heightDots = (label.height / 25.4f * dpi).toInt().coerceAtLeast(1)
