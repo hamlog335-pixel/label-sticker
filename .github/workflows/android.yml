@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/ten-sticker-updates
+      - feature/build-222-five-ui-changes
   workflow_dispatch:
 
 concurrency:
