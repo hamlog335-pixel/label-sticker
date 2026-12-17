@@ -46,7 +46,10 @@ data class SavedLabel(
         if (elements.isNotEmpty()) return elements.sortedBy { it.layer }
         val legacy = mutableListOf<LabelElement>()
         imageUri?.let { legacy += LabelElement(type = ElementType.IMAGE, content = it,
-            width = 1f, height = 1f, x = 0.5f + imageOffsetX, y = 0.5f + imageOffsetY) }
+            width = 1f, height = 1f, x = 0.5f + imageOffsetX, y = 0.5f + imageOffsetY,
+            cropWidth = (1f / imageScale.coerceIn(1f, 3f)), cropHeight = (1f / imageScale.coerceIn(1f, 3f)),
+            cropLeft = (0.5f - 0.5f / imageScale.coerceIn(1f, 3f) - imageOffsetX * .5f).coerceIn(0f, 1f - 1f / imageScale.coerceIn(1f, 3f)),
+            cropTop = (0.5f - 0.5f / imageScale.coerceIn(1f, 3f) - imageOffsetY * .5f).coerceIn(0f, 1f - 1f / imageScale.coerceIn(1f, 3f))) }
         if (text.isNotBlank()) legacy += LabelElement(type = ElementType.TEXT, content = text,
             fontSize = fontSize, bold = bold, layer = 1)
         return legacy
