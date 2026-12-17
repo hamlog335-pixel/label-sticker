@@ -34,7 +34,8 @@ data class SavedLabel(
     val barcodeScale: Float = 1f,
     val barcodeOffsetX: Float = 0f,
     val barcodeOffsetY: Float = 0f,
-    val frameStyle: Int = 0
+    val frameStyle: Int = 0,
+    val extraObjectsJson: String = "[]"
 )
 
 object LabelStorage {
@@ -77,7 +78,8 @@ object LabelStorage {
                     barcodeScale = item.optDouble("barcodeScale", 1.0).toFloat(),
                     barcodeOffsetX = item.optDouble("barcodeOffsetX", 0.0).toFloat(),
                     barcodeOffsetY = item.optDouble("barcodeOffsetY", 0.0).toFloat(),
-                    frameStyle = item.optInt("frameStyle", 0)
+                    frameStyle = item.optInt("frameStyle", 0),
+                    extraObjectsJson = item.optString("extraObjectsJson", "[]")
                 )
             }.sortedByDescending { it.id }
         } catch (_: Exception) {
@@ -121,6 +123,7 @@ object LabelStorage {
                 put("barcodeOffsetX", item.barcodeOffsetX.toDouble())
                 put("barcodeOffsetY", item.barcodeOffsetY.toDouble())
                 put("frameStyle", item.frameStyle)
+                put("extraObjectsJson", item.extraObjectsJson)
             })
         }
         context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
