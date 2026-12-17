@@ -286,6 +286,6 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
             }
         },
         confirmButton = { TextButton(onClick = { scan() }) { Text("Search Again") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("بند کریں") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
