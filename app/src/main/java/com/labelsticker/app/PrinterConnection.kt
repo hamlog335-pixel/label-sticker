@@ -79,6 +79,31 @@ object BixolonPrinterManager {
         val bitmap = android.graphics.Bitmap.createBitmap(widthDots, heightDots, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         canvas.drawColor(backgroundColors[label.colorIndex.coerceIn(0, 3)])
+        if (label.frameStyle > 0) {
+            val inset = (2f * dpi / 25.4f).toInt().coerceAtLeast(2).toFloat()
+            val framePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.BLACK
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = if (label.frameStyle == 3) 3f else 1.2f
+                pathEffect = when (label.frameStyle) {
+                    4 -> android.graphics.DashPathEffect(floatArrayOf(8f, 5f), 0f)
+                    5 -> android.graphics.DashPathEffect(floatArrayOf(1f, 3f), 0f)
+                    else -> null
+                }
+            }
+            canvas.drawRect(inset, inset, widthDots - inset, heightDots - inset, framePaint)
+            if (label.frameStyle == 2) canvas.drawRect(inset + 5f, inset + 5f, widthDots - inset - 5f, heightDots - inset - 5f, framePaint)
+            if (label.frameStyle == 6) {
+                val corner = (10f * dpi / 25.4f).coerceAtLeast(8f)
+                val path = android.graphics.Path().apply {
+                    moveTo(inset, inset + corner); lineTo(inset, inset); lineTo(inset + corner, inset)
+                    moveTo(widthDots - inset - corner, inset); lineTo(widthDots - inset, inset); lineTo(widthDots - inset, inset + corner)
+                    moveTo(inset, heightDots - inset - corner); lineTo(inset, heightDots - inset); lineTo(inset + corner, heightDots - inset)
+                    moveTo(widthDots - inset - corner, heightDots - inset); lineTo(widthDots - inset, heightDots - inset); lineTo(widthDots - inset, heightDots - inset - corner)
+                }
+                canvas.drawPath(path, framePaint)
+            }
+        }
         label.imageUri?.let { imagePath ->
             try {
                 val source = context.contentResolver.openInputStream(android.net.Uri.parse(imagePath))?.use {
