@@ -254,3 +254,30 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
     }
 }
+
+@Composable
+private fun LabelElementsPreview(elements: List<LabelElement>, bitmap: android.graphics.Bitmap?) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        elements.sortedBy { it.layer }.forEach { element ->
+            val itemModifier = Modifier
+                .align(Alignment.Center)
+                .offset(x = maxWidth * (element.x - .5f), y = maxHeight * (element.y - .5f))
+                .width(maxWidth * element.width.coerceIn(.05f, 1f))
+                .height(maxHeight * element.height.coerceIn(.05f, 1f))
+                .graphicsLayer {
+                    rotationZ = element.rotation
+                    scaleX = if (element.flipX) -1f else 1f
+                    scaleY = if (element.flipY) -1f else 1f
+                }
+            when (element.type) {
+                ElementType.IMAGE -> if (bitmap != null) Image(bitmap.asImageBitmap(), null, modifier = itemModifier, contentScale = ContentScale.Fit)
+                ElementType.TEXT, ElementType.DATE -> Text(element.content, color = Color(element.color),
+                    fontSize = element.fontSize.sp, fontWeight = if (element.bold) FontWeight.Bold else FontWeight.Normal,
+                    textAlign = TextAlign.Center, modifier = itemModifier)
+                ElementType.QR -> Text("QR: " + element.content, modifier = itemModifier, textAlign = TextAlign.Center)
+                ElementType.BARCODE -> Text("|||| " + element.content + " ||||", modifier = itemModifier, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
