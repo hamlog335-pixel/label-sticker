@@ -247,7 +247,7 @@ fun LabelStickerApp() {
                                 color = Color(0xFF17233D)
                             )
                             Text(
-                                "Not connected",
+                                printerName?.let { "منسلک: $it" } ?: "پرنٹر منسلک نہیں",
                                 fontSize = 13.sp,
                                 color = Color.Gray
                             )
