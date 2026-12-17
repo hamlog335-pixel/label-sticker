@@ -196,10 +196,12 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 selectedElementId = item.id
             }) { Icon(Icons.Default.Add, contentDescription = null); Text("تاریخ") }
         }
-        OutlinedTextField(value = labelText, onValueChange = { value ->
-            labelText = value
-            val firstText = elements.firstOrNull { it.type == ElementType.TEXT }
-            if (firstText != null) elements = elements.map { if (it.id == firstText.id) it.copy(content = value) else it }
+        OutlinedTextField(value = selectedElement?.takeIf { it.type == ElementType.TEXT || it.type == ElementType.DATE }?.content ?: labelText, onValueChange = { value ->
+            val target = selectedElement ?: elements.firstOrNull { it.type == ElementType.TEXT }
+            if (target != null && (target.type == ElementType.TEXT || target.type == ElementType.DATE)) {
+                elements = elements.map { if (it.id == target.id) it.copy(content = value) else it }
+                if (target.type == ElementType.TEXT) labelText = value
+            } else labelText = value
         }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
         Text("اشیاء", fontWeight = FontWeight.Bold)
         elements.sortedByDescending { it.layer }.forEach { item ->
@@ -229,8 +231,14 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             Text("متن کا سائز", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("${fontSize.toInt()} sp", color = Color(0xFF1765E8), fontWeight = FontWeight.Bold)
         }
-        Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 10f..40f)
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("موٹا متن", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium); Switch(checked = bold, onCheckedChange = { bold = it }) }
+        Slider(value = selectedElement?.fontSize ?: fontSize, onValueChange = { value ->
+            fontSize = value
+            selectedElement?.let { target -> updateSelected { it.copy(fontSize = value) } }
+        }, valueRange = 10f..40f)
+        Row(verticalAlignment = Alignment.CenterVertically) { Text("موٹا متن", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium); Switch(checked = selectedElement?.bold ?: bold, onCheckedChange = { value ->
+                bold = value
+                selectedElement?.let { updateSelected { it.copy(bold = value) } }
+            }) }
         Text("فریم ڈیزائن", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             listOf("بغیر فریم", "سادہ", "موٹا", "ڈبل", "نقطے", "کونے").forEachIndexed { index, title -> FilterChip(selected = frameStyle == index, onClick = { frameStyle = index }, label = { Text(title, fontSize = 10.sp) }) }
