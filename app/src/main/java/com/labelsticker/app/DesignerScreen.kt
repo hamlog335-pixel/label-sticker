@@ -480,9 +480,13 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             BoxWithConstraints(
                 Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoomChange, _ ->
-                        canvasZoom = (canvasZoom * zoomChange).coerceIn(0.75f, 3.5f)
-                        canvasPanX += pan.x
-                        canvasPanY += pan.y
+                        // One-finger drags belong to sticker objects/resize handles.
+                        // Only a pinch gesture may zoom and pan the whole canvas.
+                        if (kotlin.math.abs(zoomChange - 1f) > 0.001f) {
+                            canvasZoom = (canvasZoom * zoomChange).coerceIn(0.75f, 3.5f)
+                            canvasPanX += pan.x
+                            canvasPanY += pan.y
+                        }
                     }
                 },
                 contentAlignment = Alignment.Center
@@ -515,26 +519,27 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                 val handlePoints = bounds?.let {
                                     listOf(Offset(it.left, it.top), Offset(it.right, it.top), Offset(it.left, it.bottom), Offset(it.right, it.bottom))
                                 }
-                                val hitRadius = 30.dp.toPx()
+                                val hitRadius = 36.dp.toPx()
                                 val corner = handlePoints?.indices?.minByOrNull { index ->
                                     (handlePoints[index] - down.position).getDistance()
                                 }?.takeIf { (handlePoints[it] - down.position).getDistance() <= hitRadius } ?: -1
                                 if (corner >= 0 && bounds != null) {
                                     val initialScale = currentSelectedScale()
-                                    val initialWidth = bounds.width.coerceAtLeast(1f)
-                                    val initialHeight = bounds.height.coerceAtLeast(1f)
-                                    var totalDrag = Offset.Zero
+                                    val oppositeCorners = listOf(
+                                        Offset(bounds.right, bounds.bottom),
+                                        Offset(bounds.left, bounds.bottom),
+                                        Offset(bounds.right, bounds.top),
+                                        Offset(bounds.left, bounds.top)
+                                    )
+                                    val fixedAnchor = oppositeCorners[corner]
+                                    val startDistance = (down.position - fixedAnchor).getDistance().coerceAtLeast(1f)
                                     down.consume()
                                     while (true) {
                                         val event = awaitPointerEvent()
                                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                         if (!change.pressed) break
-                                        totalDrag += change.position - change.previousPosition
-                                        val widthDelta = if (corner == 0 || corner == 2) -totalDrag.x else totalDrag.x
-                                        val heightDelta = if (corner == 0 || corner == 1) -totalDrag.y else totalDrag.y
-                                        val widthRatio = (initialWidth + widthDelta).coerceAtLeast(24.dp.toPx()) / initialWidth
-                                        val heightRatio = (initialHeight + heightDelta).coerceAtLeast(24.dp.toPx()) / initialHeight
-                                        val factor = ((widthRatio + heightRatio) / 2f).coerceIn(0.1f, 8f)
+                                        val currentDistance = (change.position - fixedAnchor).getDistance()
+                                        val factor = (currentDistance / startDistance).coerceIn(0.1f, 8f)
                                         applySelectedScale(initialScale * factor)
                                         change.consume()
                                     }
@@ -729,7 +734,7 @@ private fun Modifier.selectionOutline(): Modifier = this.then(
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth, pathEffect = dash)
         )
-        val handleRadius = 3.dp.toPx()
+        val handleRadius = 5.dp.toPx()
         val points = listOf(
             androidx.compose.ui.geometry.Offset(inset, inset),
             androidx.compose.ui.geometry.Offset(size.width - inset, inset),
