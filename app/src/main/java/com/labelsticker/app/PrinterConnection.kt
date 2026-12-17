@@ -57,6 +57,28 @@ object BixolonPrinterManager {
         val bitmap = android.graphics.Bitmap.createBitmap(widthDots, heightDots, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         canvas.drawColor(backgroundColors[label.colorIndex.coerceIn(0, 3)])
+        label.imageUri?.let { imagePath ->
+            try {
+                val source = context.contentResolver.openInputStream(android.net.Uri.parse(imagePath))?.use {
+                    android.graphics.BitmapFactory.decodeStream(it)
+                }
+                if (source != null) {
+                    val scale = minOf(widthDots.toFloat() / source.width, heightDots.toFloat() / source.height)
+                    val drawWidth = source.width * scale
+                    val drawHeight = source.height * scale
+                    val destination = android.graphics.RectF(
+                        (widthDots - drawWidth) / 2f,
+                        (heightDots - drawHeight) / 2f,
+                        (widthDots + drawWidth) / 2f,
+                        (heightDots + drawHeight) / 2f
+                    )
+                    canvas.drawBitmap(source, null, destination, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+                    source.recycle()
+                }
+            } catch (e: Exception) {
+                throw IllegalStateException("گیلری کی تصویر نہیں کھل سکی: ${e.message}")
+            }
+        }
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(23, 35, 61)
             textAlign = android.graphics.Paint.Align.CENTER
