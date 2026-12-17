@@ -187,11 +187,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         AlertDialog(
             onDismissRequest = { if (!printing) showPrintPreview = false },
             shape = RoundedCornerShape(28.dp),
-            containerColor = Color(0xFF101B2E),
-            titleContentColor = Color.White,
-            textContentColor = Color(0xFFD7E5F5),
+            containerColor = Color(0xFFEAF6FC),
+            titleContentColor = Color(0xFF17233D),
+            textContentColor = Color(0xFF34445A),
             tonalElevation = 18.dp,
-            title = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Print Preview", modifier = Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold); IconButton(onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) { Toast.makeText(context, "Bluetooth settings unavailable", Toast.LENGTH_SHORT).show() } }) { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth", tint = Color(0xFF63D4FF)) } } },
+            title = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Print Preview", modifier = Modifier.weight(1f), color = Color(0xFF17233D), fontWeight = FontWeight.Bold); IconButton(onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) { Toast.makeText(context, "Bluetooth settings unavailable", Toast.LENGTH_SHORT).show() } }) { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth", tint = Color(0xFF239ED0)) } } },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -236,8 +236,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             }
                         }
                     }
-                    Text("Size: $width × $height mm", color = Color(0xFFD7E5F5), fontWeight = FontWeight.SemiBold)
-                    OutlinedTextField(value = quantityText, onValueChange = { quantityText = it.filter(Char::isDigit).take(4) }, label = { Text("Number of labels", color = Color(0xFFAFC4DA)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = Color(0xFF63D4FF), unfocusedBorderColor = Color(0xFF315878), cursorColor = Color(0xFF63D4FF)))
+                    Text("Size: $width × $height mm", color = Color(0xFF34445A), fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(value = quantityText, onValueChange = { quantityText = it.filter(Char::isDigit).take(4) }, label = { Text("Number of labels", color = Color(0xFF60758A)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF17233D), unfocusedTextColor = Color(0xFF17233D), focusedBorderColor = Color(0xFF239ED0), unfocusedBorderColor = Color(0xFFB7DDF0), cursorColor = Color(0xFF239ED0)))
                     if (width !in 1..200 || height !in 1..200) Text("Size must be between 1 and 200 mm", color = Color(0xFFFFB4AB))
                 }
             },
@@ -269,18 +269,18 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         AlertDialog(
             onDismissRequest = { showInsertMenu = false },
             shape = RoundedCornerShape(28.dp),
-            containerColor = Color(0xFF101B2E),
-            titleContentColor = Color.White,
-            textContentColor = Color(0xFFD7E5F5),
+            containerColor = Color(0xFFEAF6FC),
+            titleContentColor = Color(0xFF17233D),
+            textContentColor = Color(0xFF34445A),
             tonalElevation = 16.dp,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF203D5C)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = Color(0xFF63D4FF), modifier = Modifier.size(30.dp))
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFD5EFFB)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(30.dp))
                     }
                     Column {
                         Text("More Tools", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 20.sp)
-                        Text("Choose what to add to your label", fontSize = 12.sp, color = Color(0xFFAFC4DA))
+                        Text("Choose what to add to your label", fontSize = 12.sp, color = Color(0xFF60758A))
                     }
                 }
             },
@@ -319,14 +319,14 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF315878)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB7DDF0)),
                             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1B304B))
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
                         ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.CalendarMonth; "Save" -> Icons.Default.Save; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF63D4FF), modifier = Modifier.size(28.dp))
+                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.CalendarMonth; "Save" -> Icons.Default.Save; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(28.dp))
                                 Spacer(Modifier.width(14.dp))
-                                Text(item, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.weight(1f), fontSize = 15.sp)
+                                Text(item, fontWeight = FontWeight.SemiBold, color = Color(0xFF17233D), modifier = Modifier.weight(1f), fontSize = 15.sp)
                                 Text("›", color = Color(0xFF63D4FF), fontSize = 26.sp, fontWeight = FontWeight.Medium)
                             }
                         }
