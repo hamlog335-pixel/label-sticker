@@ -185,10 +185,15 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     if (showPrintPreview) {
         AlertDialog(
             onDismissRequest = { if (!printing) showPrintPreview = false },
-            title = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Print Preview", modifier = Modifier.weight(1f)); IconButton(onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) { Toast.makeText(context, "Bluetooth settings unavailable", Toast.LENGTH_SHORT).show() } }) { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth") } } },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = Color(0xFF101B2E),
+            titleContentColor = Color.White,
+            textContentColor = Color(0xFFD7E5F5),
+            tonalElevation = 18.dp,
+            title = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Print Preview", modifier = Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold); IconButton(onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) { Toast.makeText(context, "Bluetooth settings unavailable", Toast.LENGTH_SHORT).show() } }) { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth", tint = Color(0xFF63D4FF)) } } },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 val previewDpPerMm = 210f / 25.4f
@@ -230,9 +235,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             }
                         }
                     }
-                    Text("Size: $width × $height mm")
-                    OutlinedTextField(value = quantityText, onValueChange = { quantityText = it.filter(Char::isDigit).take(4) }, label = { Text("Number of labels") }, singleLine = true)
-                    if (width !in 1..200 || height !in 1..200) Text("Size must be between 1 and 200 mm", color = MaterialTheme.colorScheme.error)
+                    Text("Size: $width × $height mm", color = Color(0xFFD7E5F5), fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(value = quantityText, onValueChange = { quantityText = it.filter(Char::isDigit).take(4) }, label = { Text("Number of labels", color = Color(0xFFAFC4DA)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = Color(0xFF63D4FF), unfocusedBorderColor = Color(0xFF315878), cursorColor = Color(0xFF63D4FF)))
+                    if (width !in 1..200 || height !in 1..200) Text("Size must be between 1 and 200 mm", color = Color(0xFFFFB4AB))
                 }
             },
             confirmButton = {
