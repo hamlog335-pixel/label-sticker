@@ -103,7 +103,7 @@ object BixolonPrinterManager {
         } catch (e: SecurityException) {
             throw IllegalStateException("بلو ٹوتھ کی اجازت درکار ہے۔", e)
         } catch (e: Exception) {
-            throw IllegalStateException("پرنٹر سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔", e)
+            throw IllegalStateException("Could not connect to the printer.", e)
         } catch (e: LinkageError) {
             throw IllegalStateException("پرنٹر سروس میں مسئلہ ہے۔", e)
         }
@@ -114,7 +114,7 @@ object BixolonPrinterManager {
             context.getSharedPreferences("label_sticker_designs", 0).edit().putString("printer_address", device.address).apply()
             return true
         }
-        throw IllegalStateException("پرنٹر سے رابطہ قائم نہیں ہو سکا۔ پرنٹر آن ہے یا نہیں چیک کریں۔")
+        throw IllegalStateException("Could not connect to the printer.")
     }
 
     fun printLabel(context: android.content.Context, label: SavedLabel, copies: Int = 1): String {
