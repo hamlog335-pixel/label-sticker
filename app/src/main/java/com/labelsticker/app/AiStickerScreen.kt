@@ -194,12 +194,12 @@ fun AiStickerScreen(onBack: () -> Unit) {
             text = productName.trim(),
             width = dimensions.first,
             height = dimensions.second,
-            fontSize = 18f,
+            fontSize = 19f,
             bold = true,
             colorIndex = 0,
             textOffsetY = -0.38f,
             secondText = "M.R.P $mrp",
-            secondFontSize = 15f,
+            secondFontSize = 16f,
             secondOffsetY = -0.15f,
             barcodeValue = "123456789012",
             barcodeScale = 0.75f,
@@ -354,21 +354,21 @@ private fun renderAiStickerImage(label: SavedLabel): Bitmap {
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
     while (titlePaint.measureText(label.text) > w * 0.90f && titlePaint.textSize > 8f) titlePaint.textSize -= 1f
-    canvas.drawText(label.text, w / 2f, h * 0.22f - titlePaint.ascent() / 2f, titlePaint)
+    canvas.drawText(label.text, w / 2f, h * 0.24f - titlePaint.ascent() / 2f, titlePaint)
     val mrpPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.BLACK; textAlign = Paint.Align.CENTER
         textSize = (label.secondFontSize * dpi / 160f).coerceIn(10f, h * 0.18f)
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
     while (mrpPaint.measureText(label.secondText.orEmpty()) > w * 0.90f && mrpPaint.textSize > 7f) mrpPaint.textSize -= 1f
-    canvas.drawText(label.secondText.orEmpty(), w / 2f, h * 0.39f - mrpPaint.ascent() / 2f, mrpPaint)
+    canvas.drawText(label.secondText.orEmpty(), w / 2f, h * 0.42f - mrpPaint.ascent() / 2f, mrpPaint)
     label.barcodeValue?.takeIf { it.isNotBlank() }?.let { value ->
         val bw = (w * 0.82f).toInt().coerceAtLeast(40)
-        val bh = (h * 0.29f).toInt().coerceAtLeast(20)
+        val bh = (h * 0.32f).toInt().coerceAtLeast(20)
         val matrix = MultiFormatWriter().encode(value, BarcodeFormat.CODE_128, bw, bh, hashMapOf(EncodeHintType.MARGIN to 1))
         val code = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
         for (x in 0 until matrix.width) for (y in 0 until matrix.height) code.setPixel(x, y, if (matrix[x,y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-        canvas.drawBitmap(code, (w-code.width)/2f, h*0.43f, null)
+        canvas.drawBitmap(code, (w-code.width)/2f, h*0.46f, null)
         code.recycle()
     }
     val formula = DesignObject.decode(label.extraObjectsJson).firstOrNull { it.type == "TEXT" }?.text.orEmpty()
@@ -378,7 +378,7 @@ private fun renderAiStickerImage(label: SavedLabel): Bitmap {
             textSize = (15f * dpi / 160f).coerceAtLeast(8f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        val target = w * 0.58f
+        val target = w * 0.54f
         val measured = p.measureText(formula).coerceAtLeast(1f)
         p.textScaleX = target / measured
         val baseline = h * 0.88f
