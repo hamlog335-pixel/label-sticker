@@ -26,16 +26,16 @@ fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
     var labels by remember { mutableStateOf(LabelStorage.all(context)) }
     Column(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("واپس") }
-            Text("محفوظ ڈیزائن", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+            TextButton(onClick = onBack) { Text("Back") }
+            Text("Saved Designs", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
         }
         Spacer(Modifier.height(12.dp))
         if (labels.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.FolderOpen, null, tint = Color(0xFF1765E8), modifier = Modifier.size(48.dp))
-                    Text("ابھی کوئی ڈیزائن محفوظ نہیں", fontWeight = FontWeight.Bold)
-                    Text("نیا لیبل بنا کر محفوظ کریں", color = Color.Gray, fontSize = 13.sp)
+                    Text("No saved designs yet", fontWeight = FontWeight.Bold)
+                    Text("Create and save a new label", color = Color.Gray, fontSize = 13.sp)
                 }
             }
         } else {
@@ -44,12 +44,12 @@ fun SavedDesignsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
                     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f).clickable { onEdit(label) }) {
-                                Text(label.text.ifBlank { "بغیر متن کا لیبل" }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text(label.text.ifBlank { "Untitled label" }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                 Text("${label.width} × ${label.height} mm", color = Color.Gray, fontSize = 12.sp)
                             }
-                            IconButton(onClick = { onEdit(label) }) { Icon(Icons.Default.Edit, "ترمیم", tint = Color(0xFF1765E8)) }
+                            IconButton(onClick = { onEdit(label) }) { Icon(Icons.Default.Edit, "Edit", tint = Color(0xFF1765E8)) }
                             IconButton(onClick = { LabelStorage.delete(context, label.id); labels = LabelStorage.all(context) }) {
-                                Icon(Icons.Default.Delete, "حذف", tint = Color(0xFFB42318))
+                                Icon(Icons.Default.Delete, "Delete", tint = Color(0xFFB42318))
                             }
                         }
                     }
