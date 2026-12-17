@@ -54,7 +54,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var customSize by remember(initialLabel) { mutableStateOf(if (initialLabel != null) sizes.none { it.width == initialLabel.width && it.height == initialLabel.height } else sizes.none { it.width == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30) && it.height == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19) }) }
     var customWidth by remember(initialLabel) { mutableStateOf(initialLabel?.width?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30).toString()) }
     var customHeight by remember(initialLabel) { mutableStateOf(initialLabel?.height?.toString() ?: context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19).toString()) }
-    var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
+    var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "") }
     var secondLabelText by remember(initialLabel) { mutableStateOf(initialLabel?.secondText ?: "") }
     var secondFontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.secondFontSize ?: 22f) }
     var secondBold by remember(initialLabel) { mutableStateOf(initialLabel?.secondBold ?: true) }
@@ -69,8 +69,16 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var textOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetX ?: 0f) }
     var textOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetY ?: 0f) }
     var fontFamily by remember(initialLabel) { mutableStateOf(initialLabel?.fontFamily ?: "Sans") }
-    var codeType by remember(initialLabel) { mutableStateOf(initialLabel?.codeType) }
-    var codeValue by remember(initialLabel) { mutableStateOf(initialLabel?.codeValue ?: "") }
+    var codeType by remember { mutableStateOf("QR") }
+    var codeValue by remember { mutableStateOf("") }
+    var qrValue by remember(initialLabel) { mutableStateOf(initialLabel?.qrValue ?: initialLabel?.codeValue?.takeIf { initialLabel.codeType == "QR" } ?: "") }
+    var barcodeValue by remember(initialLabel) { mutableStateOf(initialLabel?.barcodeValue ?: initialLabel?.codeValue?.takeIf { initialLabel.codeType == "BARCODE" } ?: "") }
+    var qrScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.qrScale ?: 1f) }
+    var qrOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.qrOffsetX ?: 0f) }
+    var qrOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.qrOffsetY ?: 0f) }
+    var barcodeScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeScale ?: 1f) }
+    var barcodeOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeOffsetX ?: 0f) }
+    var barcodeOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeOffsetY ?: 0f) }
     var labelImage by remember(imageUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var showPrintPreview by remember { mutableStateOf(false) }
     var quantityText by remember { mutableStateOf("1") }
@@ -85,21 +93,22 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
-    val generatedCodeBitmap = remember(codeType, codeValue) {
-        if (codeType.isNullOrBlank() || codeValue.isBlank()) null else try {
-            val format = if (codeType == "QR") BarcodeFormat.QR_CODE else BarcodeFormat.CODE_128
-            val codeWidth = if (format == BarcodeFormat.QR_CODE) 240 else 560
-            val codeHeight = if (format == BarcodeFormat.QR_CODE) 240 else 140
+    fun makeCodeBitmap(value: String, qr: Boolean): android.graphics.Bitmap? {
+        if (value.isBlank()) return null
+        return try {
+            val format = if (qr) BarcodeFormat.QR_CODE else BarcodeFormat.CODE_128
+            val codeWidth = if (qr) 240 else 560
+            val codeHeight = if (qr) 240 else 140
             val hints = hashMapOf<EncodeHintType, Any>(EncodeHintType.MARGIN to 1)
-            val matrix = MultiFormatWriter().encode(codeValue, format, codeWidth, codeHeight, hints)
+            val matrix = MultiFormatWriter().encode(value, format, codeWidth, codeHeight, hints)
             android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888).also { bitmap ->
-                for (x in 0 until matrix.width) for (y in 0 until matrix.height) {
-                    bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-                }
+                for (x in 0 until matrix.width) for (y in 0 until matrix.height) bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
             }
         } catch (_: Exception) { null }
     }
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, codeType, codeValue.takeIf { codeType != null && it.isNotBlank() }, secondLabelText, secondFontSize, secondBold, secondOffsetX, secondOffsetY)
+    val qrBitmap = remember(qrValue) { makeCodeBitmap(qrValue, true) }
+    val barcodeBitmap = remember(barcodeValue) { makeCodeBitmap(barcodeValue, false) }
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, 0, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, null, null, secondLabelText, secondFontSize, secondBold, secondOffsetX, secondOffsetY, qrValue.takeIf { it.isNotBlank() }, qrScale, qrOffsetX, qrOffsetY, barcodeValue.takeIf { it.isNotBlank() }, barcodeScale, barcodeOffsetX, barcodeOffsetY)
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -177,8 +186,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                 when (item) {
                                     "Text" -> { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
                                     "Image" -> { selectedObject = "IMAGE"; galleryLauncher.launch(arrayOf("image/*")) }
-                                    "Barcode" -> { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
-                                    "QR Code" -> { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
+                                    "Barcode" -> { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
+                                    "QR Code" -> { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
                                     "Sign" -> { labelText = "✓"; selectedObject = "TEXT"; showTextEditor = true }
                                 }
                             },
@@ -280,7 +289,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             text = {
                 OutlinedTextField(value = codeValue, onValueChange = { codeValue = it.take(500) }, label = { Text("Enter any text or number") }, modifier = Modifier.fillMaxWidth())
             },
-            confirmButton = { TextButton(onClick = { showCodeEditor = false }) { Text("Done") } }
+            confirmButton = { TextButton(onClick = { if (codeType == "QR") qrValue = codeValue else barcodeValue = codeValue; showCodeEditor = false }) { Text("Done") } }
         )
     }
 
@@ -345,47 +354,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedButton(onClick = { showSizeOptions = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("سائز: $width × $height mm", fontWeight = FontWeight.Bold)
+                Text("Size: $width × $height mm", fontWeight = FontWeight.Bold)
                 Text("  ▾")
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            DesignerToolButton("Gallery", Modifier.weight(1f)) { galleryLauncher.launch(arrayOf("image/*")) }
-            DesignerToolButton("QR Code", Modifier.weight(1f)) { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
-            DesignerToolButton("Barcode", Modifier.weight(1f)) { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
-            DesignerToolButton("Text", Modifier.weight(1f)) { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
-            DesignerToolButton("Add +", Modifier.weight(1f)) { showInsertMenu = true }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            DesignerToolButton("Crop", Modifier.weight(1f)) {
-                if (imageUri != null) { selectedObject = "IMAGE"; showImageEditor = true }
-                else galleryLauncher.launch(arrayOf("image/*"))
-            }
-            DesignerToolButton("Resize", Modifier.weight(1f)) { showSizeOptions = true }
-            DesignerToolButton("Move", Modifier.weight(1f)) { selectedObject = if (imageUri != null) "IMAGE" else "TEXT" }
-            DesignerToolButton("Delete", Modifier.weight(1f)) {
-                if (selectedObject == "IMAGE" && imageUri != null) {
-                    imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f
-                } else if (selectedObject == "CODE") {
-                    codeType = null; codeValue = ""
-                } else if (selectedObject == "TEXT2") {
-                    secondLabelText = ""; secondOffsetX = 0f; secondOffsetY = 0f
-                } else { labelText = ""; textOffsetX = 0f; textOffsetY = 0f }
-            }
-            DesignerToolButton("Save", Modifier.weight(1f)) {
-                if (width in 1..200 && height in 1..200) {
-                    LabelStorage.save(context, currentLabel)
-                    Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
-                } else Toast.makeText(context, "سائز درست نہیں", Toast.LENGTH_SHORT).show()
-            }
-        }
-
         Box(
             Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
@@ -471,18 +443,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             }
                         )
                     }
-                    if (generatedCodeBitmap != null) {
-                        Image(
-                            bitmap = generatedCodeBitmap.asImageBitmap(),
-                            contentDescription = if (codeType == "QR") "QR Code" else "Barcode",
-                            contentScale = ContentScale.Fit,
-                            modifier = if (codeType == "QR") {
-                                Modifier.align(Alignment.BottomCenter).padding(6.dp).size(76.dp)
-                            } else {
-                                Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.88f).height(42.dp).padding(2.dp)
-                            }
-                        )
-                    }
+                    if (qrBitmap != null) Image(qrBitmap!!.asImageBitmap(), contentDescription = "QR Code", contentScale = ContentScale.Fit,
+                        modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * stickerWidth.value).dp, y = (qrOffsetY * stickerHeight.value).dp).size(76.dp * qrScale))
+                    if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = "Barcode", contentScale = ContentScale.Fit,
+                        modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * stickerWidth.value).dp, y = (barcodeOffsetY * stickerHeight.value).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale))
                 }
                 androidx.compose.foundation.Canvas(
                     Modifier.width(stickerWidth).height(stickerHeight)
