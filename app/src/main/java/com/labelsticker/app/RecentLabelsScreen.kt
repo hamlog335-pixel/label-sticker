@@ -29,14 +29,14 @@ fun RecentLabelsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
     val recent = remember { LabelStorage.all(context).take(20) }
     Column(Modifier.fillMaxSize().background(Color(0xFFF5FAFC)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = RecentBlue) }
-            Text("Recent Labels", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = uiText("Back"), tint = RecentBlue) }
+            Text(uiText("Recent Labels"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
         }
         if (recent.isEmpty()) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = RecentPaleBlue)) {
                 Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.History, contentDescription = null, tint = RecentBlue, modifier = Modifier.size(38.dp))
-                    Text("No saved labels yet", fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
+                    Text(uiText("No saved labels yet"), fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
                 }
             }
         } else {
@@ -45,10 +45,10 @@ fun RecentLabelsScreen(onBack: () -> Unit, onEdit: (SavedLabel) -> Unit) {
                     Card(onClick = { onEdit(label) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Box(Modifier.fillMaxWidth().aspectRatio(1.45f).background(RecentPaleBlue, RoundedCornerShape(12.dp)).padding(9.dp), contentAlignment = Alignment.Center) {
-                                Text(label.text.ifBlank { "Untitled label" }, color = Color(0xFF17233D), fontWeight = if (label.bold) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 3, style = MaterialTheme.typography.titleMedium)
+                                Text(label.text.ifBlank { uiText("Untitled label") }, color = Color(0xFF17233D), fontWeight = if (label.bold) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 3, style = MaterialTheme.typography.titleMedium)
                             }
                             Text(label.text.ifBlank { "Untitled label" }, color = Color(0xFF17233D), fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center)
-                            Text("${label.width} × ${label.height} mm", color = RecentBlue, style = MaterialTheme.typography.bodySmall)
+                            Text(uiText("${label.width} × ${label.height} mm"), color = RecentBlue, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
