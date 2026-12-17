@@ -1,4 +1,3 @@
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -32,8 +31,11 @@ android {
 }
 
 dependencies {
-    // Local BIXOLON Android SDK
+    // BIXOLON Android SDK and its common library
+    implementation(files("libs/BixolonLabelPrinterLibrary_V2.1.3.jar"))
+    implementation(files("libs/libcommon_V1.4.6.jar"))
     implementation(files("libs/Bixolon_pdf.aar"))
+
     implementation(platform("androidx.compose:compose-bom:2025.02.00"))
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.compose.material3:material3")
