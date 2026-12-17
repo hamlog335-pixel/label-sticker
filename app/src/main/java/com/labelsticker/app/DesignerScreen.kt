@@ -207,13 +207,13 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 selectedElementId = item.id
             }) { Icon(Icons.Default.Add, contentDescription = null); Text("تاریخ") }
         }
-        OutlinedTextField(value = selectedElement?.takeIf { it.type == ElementType.TEXT || it.type == ElementType.DATE }?.content ?: labelText, onValueChange = { value ->
-            val target = selectedElement ?: elements.firstOrNull { it.type == ElementType.TEXT }
-            if (target != null && (target.type == ElementType.TEXT || target.type == ElementType.DATE)) {
+        OutlinedTextField(value = selectedElement?.takeIf { it.type != ElementType.IMAGE }?.content ?: labelText, onValueChange = { value ->
+            val target = selectedElement?.takeIf { it.type != ElementType.IMAGE } ?: elements.firstOrNull { it.type == ElementType.TEXT }
+            if (target != null) {
                 elements = elements.map { if (it.id == target.id) it.copy(content = value) else it }
                 if (target.type == ElementType.TEXT) labelText = value
             } else labelText = value
-        }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
+        }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں متن یا کوڈ لکھیں") })
         Text("اشیاء", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(onClick = {
