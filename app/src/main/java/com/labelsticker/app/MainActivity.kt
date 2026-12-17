@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,19 +56,33 @@ fun LabelStickerApp() {
     val context = LocalContext.current
     var showDesigner by remember { mutableStateOf(false) }
     var showSaved by remember { mutableStateOf(false) }
+    var showRecent by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showDefaults by remember { mutableStateOf(false) }
     var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
     var showPrinterDialog by remember { mutableStateOf(false) }
     var printerName by remember { mutableStateOf(BixolonPrinterManager.connectedName) }
 
-    BackHandler(enabled = showDesigner || showSaved || showSettings) {
+    LaunchedEffect(Unit) {
+        Thread {
+            try { BixolonPrinterManager.reconnectSaved(context) } catch (_: Exception) { }
+            val name = BixolonPrinterManager.connectedName
+            context.mainExecutor.execute { printerName = name }
+        }.start()
+    }
+
+    BackHandler(enabled = showDesigner || showSaved || showRecent || showSettings || showDefaults) {
         if (showDesigner) {
             showDesigner = false
             editingLabel = null
         } else if (showSaved) {
             showSaved = false
+        } else if (showRecent) {
+            showRecent = false
         } else if (showSettings) {
             showSettings = false
+        } else if (showDefaults) {
+            showDefaults = false
         }
     }
 
@@ -83,11 +99,15 @@ fun LabelStickerApp() {
                 }
             )
         }
-        if (showSettings) {
+        if (showDefaults) {
+            DefaultStickersScreen(onBack = { showDefaults = false }, onChoose = { label -> editingLabel = label; showDefaults = false; showDesigner = true })
+        } else if (showSettings) {
             SettingsScreen(
                 onBack = { showSettings = false },
                 onBluetoothClick = { showPrinterDialog = true }
             )
+        } else if (showRecent) {
+            RecentLabelsScreen(onBack = { showRecent = false }, onEdit = { label -> editingLabel = label; showRecent = false; showDesigner = true })
         } else if (showSaved) {
             SavedDesignsScreen(onBack = { showSaved = false }, onEdit = { label -> editingLabel = label; showSaved = false; showDesigner = true })
         } else if (showDesigner) {
@@ -162,21 +182,25 @@ fun LabelStickerApp() {
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QuickCard(
-                            title = "My\nDesigns",
+                            title = "My Stickers",
                             icon = { Icon(Icons.Default.FolderOpen, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
                         ) { showSaved = true }
 
                         QuickCard(
-                            title = "Recent\nLabels",
+                            title = "Recent Labels",
                             icon = { Icon(Icons.Default.History, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Toast.makeText(context, "Recent Labels coming soon", Toast.LENGTH_SHORT).show()
-                        }
+                        ) { showRecent = true }
+                        QuickCard(
+                            title = "Default Stickers",
+                            icon = { Icon(Icons.Default.LocalOffer, null, tint = Blue, modifier = Modifier.size(26.dp)) },
+                            modifier = Modifier.weight(1f)
+                        ) { showDefaults = true }
                     }
 
                     Card(
+                        onClick = { showPrinterDialog = true },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = LightBlue)
@@ -296,7 +320,7 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("واپس") }
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Blue) }
             Text("Printer settings", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
 

@@ -7,13 +7,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Image
@@ -27,13 +30,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 
 private data class LabelSize(val title: String, val width: Int, val height: Int)
@@ -56,31 +57,32 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var labelText by remember(initialLabel) { mutableStateOf(initialLabel?.text ?: "My Label") }
     var fontSize by remember(initialLabel) { mutableFloatStateOf(initialLabel?.fontSize ?: 22f) }
     var bold by remember(initialLabel) { mutableStateOf(initialLabel?.bold ?: true) }
-    var textOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetX ?: 0f) }
-    var textOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetY ?: 0f) }
     var selectedColor by remember(initialLabel) { mutableIntStateOf(initialLabel?.colorIndex?.coerceIn(0, 3) ?: 0) }
     var imageUri by remember(initialLabel) { mutableStateOf(initialLabel?.imageUri) }
     var imageScale by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageScale ?: 1f) }
     var imageOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageOffsetX ?: 0f) }
     var imageOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.imageOffsetY ?: 0f) }
+    var textOffsetX by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetX ?: 0f) }
+    var textOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.textOffsetY ?: 0f) }
+    var fontFamily by remember(initialLabel) { mutableStateOf(initialLabel?.fontFamily ?: "Sans") }
+    var codeType by remember(initialLabel) { mutableStateOf(initialLabel?.codeType) }
+    var codeValue by remember(initialLabel) { mutableStateOf(initialLabel?.codeValue ?: "") }
     var labelImage by remember(imageUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var showPrintPreview by remember { mutableStateOf(false) }
     var quantityText by remember { mutableStateOf("1") }
     var printing by remember { mutableStateOf(false) }
+    var showInsertMenu by remember { mutableStateOf(false) }
+    var showTextEditor by remember { mutableStateOf(false) }
+    var showImageEditor by remember { mutableStateOf(false) }
+    var showSizeEditor by remember { mutableStateOf(false) }
+    var showCodeEditor by remember { mutableStateOf(false) }
+    var selectedObject by remember { mutableStateOf("TEXT") }
     val colors = listOf(Color.White, Color(0xFFFFF3CD), Color(0xFFEAF2FF), Color(0xFFE8F5E9))
     val names = listOf("سفید", "کریم", "ہلکا نیلا", "ہلکا سبز")
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY)
-
-    val resetPositions = {
-        imageScale = 1f
-        imageOffsetX = 0f
-        imageOffsetY = 0f
-        textOffsetX = 0f
-        textOffsetY = 0f
-    }
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY, textOffsetX, textOffsetY, fontFamily, codeType, codeValue.takeIf { codeType != null && it.isNotBlank() })
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -108,12 +110,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height }.pointerInput(imageUri) { detectDragGestures { change, dragAmount -> change.consume(); imageOffsetX = (imageOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } })
-                                BoxWithConstraints(Modifier.fillMaxSize()) {
-                                    val labelWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-                                    val labelHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-                                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).widthIn(max = maxWidth).offset { IntOffset((textOffsetX * labelWidthPx).roundToInt(), (textOffsetY * labelHeightPx).roundToInt()) }.pointerInput(labelText) { detectDragGestures { change, dragAmount -> change.consume(); textOffsetX = (textOffsetX + dragAmount.x / labelWidthPx).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dragAmount.y / labelHeightPx).coerceIn(-1f, 1f) } }.padding(6.dp))
-                                }
+                                if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height })
+                                Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif }, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp).graphicsLayer { translationX = textOffsetX * size.width; translationY = textOffsetY * size.height })
                             }
                         }
                     }
@@ -136,94 +134,292 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     }.start()
                 }) { Text(if (printing) "پرنٹ ہو رہا ہے..." else "پرنٹ کریں") }
             },
-            dismissButton = { TextButton(enabled = !printing, onClick = { showPrintPreview = false }) { Text("واپس") } }
+            dismissButton = { IconButton(enabled = !printing, onClick = { showPrintPreview = false }) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") } }
         )
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color(0xFF1765E8)) }
-            Text(if (initialLabel == null) "نیا لیبل ڈیزائن کریں" else "ڈیزائن میں ترمیم کریں", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17233D))
-        }
-        Text("پیش منظر", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).clip(RoundedCornerShape(8.dp)).background(colors[selectedColor], RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                    if (labelImage != null) Image(labelImage!!.asImageBitmap(), contentDescription = "لیبل تصویر", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; translationX = imageOffsetX * size.width; translationY = imageOffsetY * size.height }.pointerInput(imageUri) { detectDragGestures { change, dragAmount -> change.consume(); imageOffsetX = (imageOffsetX + dragAmount.x / size.width.coerceAtLeast(1)).coerceIn(-1f, 1f); imageOffsetY = (imageOffsetY + dragAmount.y / size.height.coerceAtLeast(1)).coerceIn(-1f, 1f) } })
-                                BoxWithConstraints(Modifier.fillMaxSize()) {
-                                    val labelWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-                                    val labelHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-                                    Text(labelText, color = Color(0xFF17233D), fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).widthIn(max = maxWidth).offset { IntOffset((textOffsetX * labelWidthPx).roundToInt(), (textOffsetY * labelHeightPx).roundToInt()) }.pointerInput(labelText) { detectDragGestures { change, dragAmount -> change.consume(); textOffsetX = (textOffsetX + dragAmount.x / labelWidthPx).coerceIn(-1f, 1f); textOffsetY = (textOffsetY + dragAmount.y / labelHeightPx).coerceIn(-1f, 1f) } }.padding(8.dp))
+
+    if (showInsertMenu) {
+        AlertDialog(
+            onDismissRequest = { showInsertMenu = false },
+            title = { Text("Insert Object") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Text", "Image", "Barcode", "QR Code", "Frame", "Sign").forEach { item ->
+                        OutlinedButton(
+                            onClick = {
+                                showInsertMenu = false
+                                when (item) {
+                                    "Text" -> { selectedObject = "TEXT"; showTextEditor = true }
+                                    "Image" -> { selectedObject = "IMAGE"; galleryLauncher.launch(arrayOf("image/*")) }
+                                    "Barcode" -> { codeType = "BARCODE"; selectedObject = "CODE"; showCodeEditor = true }
+                                    "QR Code" -> { codeType = "QR"; selectedObject = "CODE"; showCodeEditor = true }
+                                    "Frame" -> { selectedColor = (selectedColor + 1) % colors.size }
+                                    "Sign" -> { labelText = "✓"; selectedObject = "TEXT"; showTextEditor = true }
                                 }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(item) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showInsertMenu = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showTextEditor) {
+        AlertDialog(
+            onDismissRequest = { showTextEditor = false },
+            title = { Text("Text Settings") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = labelText, onValueChange = { labelText = it }, label = { Text("Text") }, modifier = Modifier.fillMaxWidth())
+                    Text("Size: ${fontSize.toInt()}")
+                    Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 10f..60f)
+                    Text("Move left / right")
+                    Slider(value = textOffsetX, onValueChange = { textOffsetX = it }, valueRange = -1f..1f)
+                    Text("Move up / down")
+                    Slider(value = textOffsetY, onValueChange = { textOffsetY = it }, valueRange = -1f..1f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Bold", modifier = Modifier.weight(1f))
+                        Switch(checked = bold, onCheckedChange = { bold = it })
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Sans", "Serif", "Mono").forEach { family ->
+                            FilterChip(selected = fontFamily == family, onClick = { fontFamily = family }, label = { Text(family) })
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showTextEditor = false }) { Text("Done") } }
+        )
+    }
+
+    if (showImageEditor) {
+        AlertDialog(
+            onDismissRequest = { showImageEditor = false },
+            title = { Text("Image Crop & Position") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Crop / Zoom: ${(imageScale * 100).toInt()}%")
+                    Slider(value = imageScale, onValueChange = { imageScale = it }, valueRange = 1f..4f)
+                    Text("Left / Right")
+                    Slider(value = imageOffsetX, onValueChange = { imageOffsetX = it }, valueRange = -1f..1f)
+                    Text("Up / Down")
+                    Slider(value = imageOffsetY, onValueChange = { imageOffsetY = it }, valueRange = -1f..1f)
+                    Text("You can also drag the image directly on the label.")
+                    TextButton(onClick = { imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f }) { Text("Reset Image") }
+                    TextButton(onClick = { imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f; showImageEditor = false }) { Text("Remove Image") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showImageEditor = false }) { Text("Done") } }
+        )
+    }
+
+    if (showCodeEditor) {
+        AlertDialog(
+            onDismissRequest = { showCodeEditor = false },
+            title = { Text(if (codeType == "QR") "QR Code" else "Barcode") },
+            text = {
+                OutlinedTextField(value = codeValue, onValueChange = { codeValue = it.take(500) }, label = { Text("Text, number or link") }, modifier = Modifier.fillMaxWidth())
+            },
+            confirmButton = { TextButton(onClick = { showCodeEditor = false }) { Text("Done") } }
+        )
+    }
+
+    if (showSizeEditor) {
+        AlertDialog(
+            onDismissRequest = { showSizeEditor = false },
+            title = { Text("Custom Label Size (mm)") },
+            text = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = customWidth, onValueChange = { customWidth = it.filter(Char::isDigit).take(3) }, label = { Text("Width") }, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = customHeight, onValueChange = { customHeight = it.filter(Char::isDigit).take(3) }, label = { Text("Height") }, modifier = Modifier.weight(1f))
+                }
+            },
+            confirmButton = { TextButton(onClick = { customSize = true; showSizeEditor = false }) { Text("Apply") } }
+        )
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFF4F5FA)),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFF5525D5)).padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White) }
+            Text(if (initialLabel == null) "Sticker Maker" else "Edit Sticker", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { showInsertMenu = true }) { Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White) }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(onClick = { showSizeEditor = true }, modifier = Modifier.weight(1f)) {
+                Text("$width × $height mm", fontWeight = FontWeight.Bold)
+                Text("  ▾")
+            }
+            FloatingActionButton(
+                onClick = { showInsertMenu = true },
+                modifier = Modifier.size(54.dp),
+                containerColor = Color(0xFF6A35DF),
+                contentColor = Color.White
+            ) { Icon(Icons.Default.Add, contentDescription = "Add text or image") }
+        }
+
+        Box(
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val ratio = safeRatio
+                val stickerWidth = minOf(maxWidth, maxHeight * ratio)
+                val stickerHeight = stickerWidth / ratio
+                Box(
+                    Modifier.width(stickerWidth).height(stickerHeight)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(colors[selectedColor])
+                        .then(Modifier.background(Color.Transparent, RoundedCornerShape(5.dp)))
+                        .pointerInput(selectedObject) {
+                            detectDragGestures { change, drag ->
+                                change.consume()
+                                if (selectedObject == "IMAGE" && imageUri != null) {
+                                    imageOffsetX = (imageOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
+                                    imageOffsetY = (imageOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
+                                } else if (selectedObject == "TEXT") {
+                                    textOffsetX = (textOffsetX + drag.x / size.width).coerceIn(-1f, 1f)
+                                    textOffsetY = (textOffsetY + drag.y / size.height).coerceIn(-1f, 1f)
+                                }
+                            }
+                        }
+                        .pointerInput(selectedObject) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                if (selectedObject == "IMAGE" && imageUri != null) {
+                                    imageScale = (imageScale * zoom).coerceIn(1f, 4f)
+                                    imageOffsetX = (imageOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
+                                    imageOffsetY = (imageOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
+                                } else if (selectedObject == "TEXT") {
+                                    fontSize = (fontSize * zoom).coerceIn(10f, 60f)
+                                    textOffsetX = (textOffsetX + pan.x / size.width).coerceIn(-1f, 1f)
+                                    textOffsetY = (textOffsetY + pan.y / size.height).coerceIn(-1f, 1f)
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (labelImage != null) {
+                        Image(
+                            labelImage!!.asImageBitmap(),
+                            contentDescription = "Sticker image",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
+                                scaleX = imageScale; scaleY = imageScale
+                                translationX = imageOffsetX * size.width
+                                translationY = imageOffsetY * size.height
+                            }
+                        )
+                    }
+                    Text(
+                        labelText,
+                        color = Color(0xFF17233D),
+                        fontSize = fontSize.sp,
+                        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                        fontFamily = when (fontFamily) { "Serif" -> FontFamily.Serif; "Mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif },
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(6.dp).graphicsLayer {
+                            translationX = textOffsetX * size.width
+                            translationY = textOffsetY * size.height
+                        }
+                    )
+                    if (codeType != null && codeValue.isNotBlank()) {
+                        Text(
+                            if (codeType == "QR") "▦ QR" else "▥ BARCODE",
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
+                            color = Color.Black,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+                androidx.compose.foundation.Canvas(
+                    Modifier.width(stickerWidth).height(stickerHeight)
+                ) {
+                    drawRoundRect(
+                        color = Color(0xFF292929),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+                    )
                 }
             }
         }
-        Text("لیبل کا سائز", fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            sizes.take(3).forEachIndexed { index, size -> FilterChip(selected = !customSize && selectedSize == index, onClick = { selectedSize = index; customSize = false }, label = { Text(size.title, fontSize = 10.sp) }) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            sizes.drop(3).forEachIndexed { index, size -> FilterChip(selected = !customSize && selectedSize == index + 3, onClick = { selectedSize = index + 3; customSize = false }, label = { Text(size.title, fontSize = 10.sp) }) }
-            FilterChip(selected = customSize, onClick = { customSize = true }, label = { Text("اپنا سائز") })
-        }
-        if (customSize) {
-            Text("اپنی مرضی کا سائز (ملی میٹر)", fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = customWidth, onValueChange = { customWidth = it.filter(Char::isDigit).take(3) }, label = { Text("چوڑائی") }, modifier = Modifier.weight(1f), singleLine = true)
-                OutlinedTextField(value = customHeight, onValueChange = { customHeight = it.filter(Char::isDigit).take(3) }, label = { Text("اونچائی") }, modifier = Modifier.weight(1f), singleLine = true)
+
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            listOf("Move", "Resize", "Crop", "Delete", "Color").forEach { action ->
+                OutlinedButton(
+                    onClick = {
+                        when (action) {
+                            "Move" -> selectedObject = if (imageUri != null) "IMAGE" else "TEXT"
+                            "Resize" -> {
+                                if (selectedObject == "IMAGE" && imageUri != null) showImageEditor = true
+                                else { selectedObject = "TEXT"; showTextEditor = true }
+                            }
+                            "Crop" -> {
+                                if (imageUri != null) { selectedObject = "IMAGE"; showImageEditor = true }
+                                else galleryLauncher.launch(arrayOf("image/*"))
+                            }
+                            "Delete" -> {
+                                if (selectedObject == "IMAGE" && imageUri != null) {
+                                    imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f
+                                } else if (selectedObject == "CODE") {
+                                    codeType = null; codeValue = ""
+                                } else { labelText = ""; textOffsetX = 0f; textOffsetY = 0f }
+                            }
+                            "Color" -> selectedColor = (selectedColor + 1) % colors.size
+                        }
+                    },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
+                ) { Text(action, fontSize = 10.sp, maxLines = 1) }
             }
-            if ((customWidth.isNotEmpty() && customWidth.toIntOrNull() !in 1..200) || (customHeight.isNotEmpty() && customHeight.toIntOrNull() !in 1..200)) {
-                Text("سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", color = MaterialTheme.colorScheme.error)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = { quantityText = "1"; showPrintPreview = true },
+                modifier = Modifier.weight(1f).height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5B2BD6))
+            ) {
+                Icon(Icons.Default.Print, contentDescription = null)
+                Spacer(Modifier.width(7.dp))
+                Text("Print", fontSize = 17.sp)
             }
-        }
-        OutlinedButton(onClick = { galleryLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Image, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(if (imageUri == null) "گیلری سے تصویر شامل کریں" else "تصویر تبدیل کریں")
-        }
-        if (imageUri != null) {
-            Text("تصویر کی ایڈیٹنگ", fontWeight = FontWeight.Bold)
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Zoom", modifier = Modifier.weight(1f)); Text("${(imageScale * 100).toInt()}%") }
-            Slider(value = imageScale, onValueChange = { imageScale = it }, valueRange = 1f..3f)
-            Text("تصویر دائیں بائیں")
-            Slider(value = imageOffsetX, onValueChange = { imageOffsetX = it }, valueRange = -1f..1f)
-            Text("تصویر اوپر نیچے")
-            Slider(value = imageOffsetY, onValueChange = { imageOffsetY = it }, valueRange = -1f..1f)
-            TextButton(onClick = { imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f }) { Text("تصویر کی جگہ بحال کریں") }
-            TextButton(onClick = { imageUri = null; imageScale = 1f; imageOffsetX = 0f; imageOffsetY = 0f }) { Text("تصویر ہٹا دیں") }
-        }
-        Text("اپنا متن لکھیں", fontWeight = FontWeight.Bold)
-        OutlinedTextField(value = labelText, onValueChange = { labelText = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("متن کا سائز", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${fontSize.toInt()} sp", color = Color(0xFF1765E8), fontWeight = FontWeight.Bold)
-        }
-        Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 10f..40f)
-        Text("متن دائیں بائیں منتقل کریں")
-        Slider(value = textOffsetX, onValueChange = { textOffsetX = it }, valueRange = -0.5f..0.5f)
-        Text("متن اوپر نیچے منتقل کریں")
-        Slider(value = textOffsetY, onValueChange = { textOffsetY = it }, valueRange = -0.5f..0.5f)
-        TextButton(onClick = resetPositions, modifier = Modifier.fillMaxWidth()) { Text("تصویر اور متن کی تمام پوزیشن بحال کریں") }
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("موٹا متن", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium); Switch(checked = bold, onCheckedChange = { bold = it }) }
-        Text("پس منظر کا رنگ", fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            colors.forEachIndexed { index, color -> FilterChip(selected = selectedColor == index, onClick = { selectedColor = index }, label = { Text(names[index], fontSize = 11.sp) }, leadingIcon = { Box(Modifier.size(13.dp).background(color, RoundedCornerShape(50))) }) }
-        }
-        Button(onClick = {
-            if (width !in 1..200 || height !in 1..200) Toast.makeText(context, "سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", Toast.LENGTH_SHORT).show()
-            else { quantityText = "1"; showPrintPreview = true }
-        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
-            Icon(Icons.Default.Print, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("پیش منظر دیکھیں اور پرنٹ کریں", fontWeight = FontWeight.Bold)
-        }
-        Button(onClick = {
-            if (width !in 1..200 || height !in 1..200) Toast.makeText(context, "سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", Toast.LENGTH_SHORT).show()
-            else {
-                LabelStorage.save(context, currentLabel)
-                context.getSharedPreferences("label_sticker_designs", 0).edit().putString("last_text", labelText).putInt("last_width", width).putInt("last_height", height).putFloat("last_font_size", fontSize).putBoolean("last_bold", bold).putInt("last_color", selectedColor).apply()
-                Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
+            OutlinedButton(
+                onClick = {
+                    if (width !in 1..200 || height !in 1..200) {
+                        Toast.makeText(context, "سائز 1 سے 200 ملی میٹر کے درمیان رکھیں", Toast.LENGTH_SHORT).show()
+                    } else {
+                        LabelStorage.save(context, currentLabel)
+                        context.getSharedPreferences("label_sticker_designs", 0).edit()
+                            .putString("last_text", labelText).putInt("last_width", width)
+                            .putInt("last_height", height).putFloat("last_font_size", fontSize)
+                            .putBoolean("last_bold", bold).putInt("last_color", selectedColor).apply()
+                        Toast.makeText(context, "ڈیزائن محفوظ ہوگیا", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.weight(1f).height(54.dp)
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                Spacer(Modifier.width(7.dp))
+                Text("Save", fontSize = 17.sp)
             }
-        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
-            Icon(Icons.Default.Check, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("ڈیزائن محفوظ کریں", fontWeight = FontWeight.Bold)
         }
     }
 }

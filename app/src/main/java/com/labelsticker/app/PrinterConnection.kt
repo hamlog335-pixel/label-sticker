@@ -2,12 +2,18 @@ package com.labelsticker.app
 
 import android.Manifest
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothAdapter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -17,6 +23,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.bixolon.labelprinter.BixolonLabelPrinter
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
 object BixolonPrinterManager {
     @Volatile private var printer: BixolonLabelPrinter? = null
@@ -30,6 +40,13 @@ object BixolonPrinterManager {
         return sdk.findBluetoothPrinters().toList()
     }
 
+    fun reconnectSaved(context: android.content.Context): Boolean {
+        val address = context.getSharedPreferences("label_sticker_designs", 0).getString("printer_address", null) ?: return false
+        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return false
+        val device = try { adapter.bondedDevices?.firstOrNull { it.address == address } } catch (_: SecurityException) { null } ?: return false
+        return connect(context, device)
+    }
+
     fun connect(context: android.content.Context, device: BluetoothDevice): Boolean {
         val sdk = BixolonLabelPrinter(context.applicationContext)
         val result = sdk.connect(device.address)
@@ -37,14 +54,19 @@ object BixolonPrinterManager {
             printer?.disconnect()
             printer = sdk
             connectedName = try { device.name ?: device.address } catch (_: SecurityException) { device.address }
+            context.getSharedPreferences("label_sticker_designs", 0).edit().putString("printer_address", device.address).apply()
             return true
         }
         throw IllegalStateException(result.ifBlank { "پرنٹر سے رابطہ نہیں ہو سکا" })
     }
 
     fun printLabel(context: android.content.Context, label: SavedLabel, copies: Int = 1): String {
-        val sdk = printer ?: throw IllegalStateException("پہلے پرنٹر منسلک کریں")
-        if (!sdk.isConnected()) throw IllegalStateException("پرنٹر کا رابطہ ختم ہوگیا")
+        var currentPrinter = printer
+        if (currentPrinter == null || !isConnected()) {
+            if (!reconnectSaved(context)) throw IllegalStateException("پرنٹر کا رابطہ ختم ہوگیا، دوبارہ بلوٹوتھ سے منسلک کریں")
+            currentPrinter = printer
+        }
+        val sdk = currentPrinter ?: throw IllegalStateException("پرنٹر منسلک نہیں ہے")
         val dpi = 203f
         val widthDots = (label.width / 25.4f * dpi).toInt().coerceAtLeast(1)
         val heightDots = (label.height / 25.4f * dpi).toInt().coerceAtLeast(1)
@@ -85,11 +107,33 @@ object BixolonPrinterManager {
                 throw IllegalStateException("گیلری کی تصویر نہیں کھل سکی: ${e.message}")
             }
         }
+        if (!label.codeType.isNullOrBlank() && !label.codeValue.isNullOrBlank()) {
+            try {
+                val format = if (label.codeType == "QR") BarcodeFormat.QR_CODE else BarcodeFormat.CODE_128
+                val codeWidth = if (format == BarcodeFormat.QR_CODE) (widthDots * 0.42f).toInt().coerceAtLeast(80) else (widthDots * 0.88f).toInt().coerceAtLeast(120)
+                val codeHeight = if (format == BarcodeFormat.QR_CODE) codeWidth else (heightDots * 0.32f).toInt().coerceAtLeast(45)
+                val hints = hashMapOf<EncodeHintType, Any>(EncodeHintType.MARGIN to 1, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M)
+                val matrix = MultiFormatWriter().encode(label.codeValue, format, codeWidth, codeHeight, hints)
+                val codeBitmap = android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888)
+                for (x in 0 until matrix.width) for (y in 0 until matrix.height) codeBitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                val left = (widthDots - codeWidth) / 2f
+                val top = (heightDots - codeHeight) * 0.72f
+                canvas.drawBitmap(codeBitmap, left, top, null)
+                codeBitmap.recycle()
+            } catch (e: Exception) {
+                throw IllegalStateException("بارکوڈ یا کیو آر کوڈ تیار نہیں ہو سکا: ${e.message}")
+            }
+        }
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(23, 35, 61)
             textAlign = android.graphics.Paint.Align.CENTER
             textSize = (label.fontSize * dpi / 160f).coerceIn(12f, heightDots * 0.65f)
-            typeface = if (label.bold) android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD) else android.graphics.Typeface.DEFAULT
+            val base = when (label.fontFamily) {
+                "Serif" -> android.graphics.Typeface.SERIF
+                "Mono" -> android.graphics.Typeface.MONOSPACE
+                else -> android.graphics.Typeface.SANS_SERIF
+            }
+            typeface = android.graphics.Typeface.create(base, if (label.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
         val maxWidth = widthDots * 0.9f
         while (paint.measureText(label.text) > maxWidth && paint.textSize > 8f) paint.textSize -= 1f
@@ -97,9 +141,8 @@ object BixolonPrinterManager {
         val lineHeight = paint.fontMetrics.descent - paint.fontMetrics.ascent
         val totalHeight = lineHeight * words.size
         var baseline = (heightDots - totalHeight) / 2f - paint.fontMetrics.ascent + label.textOffsetY.coerceIn(-1f, 1f) * heightDots
-        val textCenterX = widthDots / 2f + label.textOffsetX.coerceIn(-1f, 1f) * widthDots
         words.forEach { line ->
-            canvas.drawText(line, textCenterX, baseline, paint)
+            canvas.drawText(line, widthDots / 2f + label.textOffsetX.coerceIn(-1f, 1f) * widthDots, baseline, paint)
             baseline += lineHeight
         }
         try {
@@ -196,7 +239,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("بلوٹوتھ پرنٹر") },
+        title = { Text("Bluetooth Connection") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (loading) CircularProgressIndicator()
@@ -204,28 +247,45 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                 LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
                     items(devices) { device ->
                         val name = try { device.name ?: "نامعلوم پرنٹر" } catch (_: SecurityException) { "پرنٹر" }
-                        TextButton(
+                        Card(
                             onClick = {
-                                try {
-                                    if (BixolonPrinterManager.connect(context, device)) {
-                                        onConnected(BixolonPrinterManager.connectedName ?: name)
+                                if (loading) return@Card
+                                loading = true
+                                Thread {
+                                    try {
+                                        val connected = BixolonPrinterManager.connect(context, device)
+                                        context.mainExecutor.execute {
+                                            loading = false
+                                            if (connected) onConnected(BixolonPrinterManager.connectedName ?: name)
+                                            else error = "پرنٹر سے رابطہ نہیں ہو سکا"
+                                        }
+                                    } catch (e: Exception) {
+                                        context.mainExecutor.execute {
+                                            loading = false
+                                            error = e.message ?: "کنکشن ناکام"
+                                        }
                                     }
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, e.message ?: "کنکشن ناکام", Toast.LENGTH_LONG).show()
-                                }
+                                }.start()
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
                         ) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text(name)
-                                Text(device.address, style = MaterialTheme.typography.bodySmall)
+                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color(0xFF1765E8), modifier = Modifier.size(28.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                                    Text(device.address, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                }
+                                Text("Connect", color = Color(0xFF1765E8))
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { scan() }) { Text("دوبارہ تلاش کریں") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("بند کریں") } }
+        confirmButton = { TextButton(onClick = { scan() }) { Text("Search Again") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
