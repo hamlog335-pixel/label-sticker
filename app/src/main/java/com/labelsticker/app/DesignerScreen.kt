@@ -380,7 +380,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Sans", "Serif", "Mono").forEach { family ->
-                            FilterChip(selected = fontFamily == family, onClick = { fontFamily = family }, label = { Text(family) })
+                            FilterChip(selected = fontFamily == family, onClick = { fontFamily = family }, label = { Text(uiText(family)) })
                         }
                     }
                 }
