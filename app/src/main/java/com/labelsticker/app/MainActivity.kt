@@ -20,6 +20,10 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,6 +48,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun LabelStickerApp() {
     val context = LocalContext.current
+    var showDesigner by remember { mutableStateOf(false) }
 
     MaterialTheme(
         colorScheme = lightColorScheme(
@@ -52,6 +57,9 @@ fun LabelStickerApp() {
             surface = Color.White
         )
     ) {
+        if (showDesigner) {
+            DesignerScreen(onBack = { showDesigner = false })
+        } else {
         Scaffold(
             containerColor = PageColor,
             bottomBar = {
@@ -66,9 +74,7 @@ fun LabelStickerApp() {
                     )
                     NavigationBarItem(
                         selected = false,
-                        onClick = {
-                            Toast.makeText(context, "Coming soon", Toast.LENGTH_SHORT).show()
-                        },
+                        onClick = { showDesigner = true },
                         icon = { Icon(Icons.Default.Add, null) },
                         label = { Text("New") }
                     )
@@ -167,9 +173,7 @@ fun LabelStickerApp() {
                         )
 
                         Button(
-                            onClick = {
-                                Toast.makeText(context, "Designer coming soon", Toast.LENGTH_SHORT).show()
-                            },
+                            onClick = { showDesigner = true },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.White,
                                 contentColor = Blue
@@ -306,6 +310,7 @@ fun LabelStickerApp() {
                     }
                 }
             }
+        }
         }
     }
 }
