@@ -2,6 +2,7 @@ package com.labelsticker.app
 
 import android.Manifest
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothAdapter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
@@ -30,6 +31,13 @@ object BixolonPrinterManager {
         return sdk.findBluetoothPrinters().toList()
     }
 
+    fun reconnectSaved(context: android.content.Context): Boolean {
+        val address = context.getSharedPreferences("label_sticker_designs", 0).getString("printer_address", null) ?: return false
+        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return false
+        val device = try { adapter.bondedDevices?.firstOrNull { it.address == address } } catch (_: SecurityException) { null } ?: return false
+        return connect(context, device)
+    }
+
     fun connect(context: android.content.Context, device: BluetoothDevice): Boolean {
         val sdk = BixolonLabelPrinter(context.applicationContext)
         val result = sdk.connect(device.address)
@@ -37,6 +45,7 @@ object BixolonPrinterManager {
             printer?.disconnect()
             printer = sdk
             connectedName = try { device.name ?: device.address } catch (_: SecurityException) { device.address }
+            context.getSharedPreferences("label_sticker_designs", 0).edit().putString("printer_address", device.address).apply()
             return true
         }
         throw IllegalStateException(result.ifBlank { "پرنٹر سے رابطہ نہیں ہو سکا" })
@@ -205,13 +214,23 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                         val name = try { device.name ?: "نامعلوم پرنٹر" } catch (_: SecurityException) { "پرنٹر" }
                         TextButton(
                             onClick = {
-                                try {
-                                    if (BixolonPrinterManager.connect(context, device)) {
-                                        onConnected(BixolonPrinterManager.connectedName ?: name)
+                                if (loading) return@TextButton
+                                loading = true
+                                Thread {
+                                    try {
+                                        val connected = BixolonPrinterManager.connect(context, device)
+                                        context.mainExecutor.execute {
+                                            loading = false
+                                            if (connected) onConnected(BixolonPrinterManager.connectedName ?: name)
+                                            else error = "پرنٹر سے رابطہ نہیں ہو سکا"
+                                        }
+                                    } catch (e: Exception) {
+                                        context.mainExecutor.execute {
+                                            loading = false
+                                            error = e.message ?: "کنکشن ناکام"
+                                        }
                                     }
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, e.message ?: "کنکشن ناکام", Toast.LENGTH_LONG).show()
-                                }
+                                }.start()
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
