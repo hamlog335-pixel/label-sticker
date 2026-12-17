@@ -92,7 +92,7 @@ fun AiStickerScreen(onBack: () -> Unit) {
                     }
                 },
                 confirmButton = {
-                    Button(enabled = !printing && copyCount.toIntOrNull() in 1..999 && printerConnected && BixolonPrinterManager.isConnected(), onClick = {
+                    Button(enabled = !printing && (copyCount.toIntOrNull() ?: 0) in 1..999 && printerConnected && BixolonPrinterManager.isConnected(), onClick = {
                         val count = copyCount.toIntOrNull()?.coerceIn(1, 999) ?: 1
                         printing = true
                         Thread {
