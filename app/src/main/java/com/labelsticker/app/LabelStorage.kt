@@ -1,0 +1,75 @@
+package com.labelsticker.app
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class SavedLabel(
+    val id: Long,
+    val text: String,
+    val width: Int,
+    val height: Int,
+    val fontSize: Float,
+    val bold: Boolean,
+    val colorIndex: Int
+)
+
+object LabelStorage {
+    private const val PREFS = "label_sticker_designs"
+    private const val KEY_ITEMS = "saved_items"
+
+    fun all(context: Context): List<SavedLabel> {
+        val raw = context.getSharedPreferences(PREFS, 0).getString(KEY_ITEMS, "[]") ?: "[]"
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { i ->
+                val item = array.optJSONObject(i) ?: return@mapNotNull null
+                SavedLabel(
+                    id = item.optLong("id"),
+                    text = item.optString("text"),
+                    width = item.optInt("width", 40),
+                    height = item.optInt("height", 30),
+                    fontSize = item.optDouble("fontSize", 22.0).toFloat(),
+                    bold = item.optBoolean("bold", true),
+                    colorIndex = item.optInt("colorIndex", 0)
+                )
+            }.sortedByDescending { it.id }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun save(context: Context, label: SavedLabel) {
+        val items = all(context).filterNot { it.id == label.id }.toMutableList()
+        items.add(label)
+        val array = JSONArray()
+        items.sortedByDescending { it.id }.forEach { item ->
+            array.put(JSONObject().apply {
+                put("id", item.id)
+                put("text", item.text)
+                put("width", item.width)
+                put("height", item.height)
+                put("fontSize", item.fontSize.toDouble())
+                put("bold", item.bold)
+                put("colorIndex", item.colorIndex)
+            })
+        }
+        context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
+    }
+
+    fun delete(context: Context, id: Long) {
+        val array = JSONArray()
+        all(context).filterNot { it.id == id }.forEach { item ->
+            array.put(JSONObject().apply {
+                put("id", item.id)
+                put("text", item.text)
+                put("width", item.width)
+                put("height", item.height)
+                put("fontSize", item.fontSize.toDouble())
+                put("bold", item.bold)
+                put("colorIndex", item.colorIndex)
+            })
+        }
+        context.getSharedPreferences(PREFS, 0).edit().putString(KEY_ITEMS, array.toString()).apply()
+    }
+}
