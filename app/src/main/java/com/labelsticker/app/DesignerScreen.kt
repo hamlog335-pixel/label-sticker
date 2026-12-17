@@ -66,7 +66,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var quantityText by remember { mutableStateOf("1") }
     var printing by remember { mutableStateOf(false) }
     var frameStyle by remember(initialLabel) { mutableIntStateOf(initialLabel?.frameStyle ?: 0) }
-    var elements by remember(initialLabel) { mutableStateOf(initialLabel?.resolvedElements() ?: listOf(LabelElement(type = ElementType.TEXT, content = "My Label"))) }
+    var elements by remember(initialLabel) { mutableStateOf(initialLabel?.resolvedElements() ?: listOf(LabelElement(type = ElementType.TEXT, content = initialLabel?.text ?: "My Label"))) }
     var selectedElementId by remember { mutableStateOf(elements.firstOrNull()?.id) }
     val selectedElement = elements.firstOrNull { it.id == selectedElementId }
     fun updateSelected(transform: (LabelElement) -> LabelElement) {
@@ -193,7 +193,11 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 selectedElementId = item.id
             }) { Icon(Icons.Default.Add, contentDescription = null); Text("تاریخ") }
         }
-        OutlinedTextField(value = labelText, onValueChange = { labelText = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
+        OutlinedTextField(value = labelText, onValueChange = { value ->
+            labelText = value
+            val firstText = elements.firstOrNull { it.type == ElementType.TEXT }
+            if (firstText != null) elements = elements.map { if (it.id == firstText.id) it.copy(content = value) else it }
+        }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
         Text("اشیاء", fontWeight = FontWeight.Bold)
         elements.sortedByDescending { it.layer }.forEach { item ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
