@@ -365,9 +365,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             DesignerToolButton("Gallery", Icons.Default.Image, Modifier.weight(1f)) { galleryLauncher.launch(arrayOf("image/*")) }
-            DesignerToolButton("QR Code", Icons.Default.QrCode2, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
-            DesignerToolButton("Barcode", Icons.Default.ViewWeek, Modifier.weight(1f)) { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
-            DesignerToolButton("Text", Icons.Default.TextFields, Modifier.weight(1f)) { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
+            DesignerToolButton("QR Code", Icons.Default.Check, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
+            DesignerToolButton("Barcode", Icons.Default.Print, Modifier.weight(1f)) { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
+            DesignerToolButton("Text", Icons.Default.Add, Modifier.weight(1f)) { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
             DesignerToolButton("Add", Icons.Default.Add, Modifier.weight(1f)) { showInsertMenu = true }
         }
 
