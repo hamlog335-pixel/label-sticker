@@ -116,9 +116,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)).then(if (frameStyle == 0) Modifier else Modifier.border(if (frameStyle == 2) 3.dp else 1.dp, Color(0xFF17233D), RoundedCornerShape(if (frameStyle == 5) 0.dp else 6.dp))), contentAlignment = Alignment.Center) {
-                                LabelElementsPreview(elements, selectedElementId, onSelect = { selectedElementId = it }, onMove = { id, dx, dy ->
-                                    elements = elements.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f)) else it }
-                                })
+                                LabelElementsPreview(elements, null, onSelect = {}, onMove = { _, _, _ -> })
                             }
                         }
                     }
