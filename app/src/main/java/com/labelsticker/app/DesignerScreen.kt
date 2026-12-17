@@ -47,6 +47,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.EncodeHintType
 
+// Version 78: independent object selection, direct dragging, corner resizing and compact circular controls.
 private data class LabelSize(val title: String, val width: Int, val height: Int)
 
 @Composable
