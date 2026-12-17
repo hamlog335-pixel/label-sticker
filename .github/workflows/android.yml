@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/ten-sticker-updates
   workflow_dispatch:
 
 jobs:
