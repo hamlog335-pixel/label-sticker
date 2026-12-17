@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
@@ -358,6 +359,14 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 Text("  ▾")
             }
         }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            DesignerToolButton("Gallery", Icons.Default.Image, Modifier.weight(1f)) { galleryLauncher.launch(arrayOf("image/*")) }
+            DesignerToolButton("QR Code", Icons.Default.QrCode2, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
+            DesignerToolButton("Barcode", Icons.Default.ViewWeek, Modifier.weight(1f)) { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
+            DesignerToolButton("Text", Icons.Default.TextFields, Modifier.weight(1f)) { selectedObject = if (labelText.isNotBlank()) "TEXT2" else "TEXT"; showTextEditor = true }
+            DesignerToolButton("Add", Icons.Default.Add, Modifier.weight(1f)) { showInsertMenu = true }
+        }
+
         Box(
             Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
@@ -461,6 +470,29 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
 
 
+        if (selectedObject in listOf("TEXT", "TEXT2", "IMAGE", "QR", "BARCODE")) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Size", modifier = Modifier.width(42.dp), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    val scaleValue = when (selectedObject) { "IMAGE" -> imageScale; "TEXT2" -> secondFontSize / 22f; "TEXT" -> fontSize / 22f; "QR" -> qrScale; else -> barcodeScale }
+                    Slider(value = scaleValue, onValueChange = { v -> when (selectedObject) {
+                        "IMAGE" -> imageScale = v.coerceIn(1f, 4f)
+                        "TEXT2" -> secondFontSize = (v * 22f).coerceIn(10f, 60f)
+                        "TEXT" -> fontSize = (v * 22f).coerceIn(10f, 60f)
+                        "QR" -> qrScale = v.coerceIn(0.3f, 4f)
+                        "BARCODE" -> barcodeScale = v.coerceIn(0.3f, 4f)
+                    } }, valueRange = if (selectedObject == "IMAGE") 1f..4f else if (selectedObject.startsWith("TEXT")) 0.45f..2.7f else 0.3f..4f, modifier = Modifier.weight(1f))
+                    Text("${(scaleValue * 100).toInt()}%", fontSize = 11.sp, modifier = Modifier.width(38.dp), textAlign = TextAlign.End)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY -= 0.04f; "TEXT" -> textOffsetY -= 0.04f; "TEXT2" -> secondOffsetY -= 0.04f; "QR" -> qrOffsetY -= 0.04f; "BARCODE" -> barcodeOffsetY -= 0.04f } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↑") }
+                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX -= 0.04f; "TEXT" -> textOffsetX -= 0.04f; "TEXT2" -> secondOffsetX -= 0.04f; "QR" -> qrOffsetX -= 0.04f; "BARCODE" -> barcodeOffsetX -= 0.04f } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("←") }
+                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetX += 0.04f; "TEXT" -> textOffsetX += 0.04f; "TEXT2" -> secondOffsetX += 0.04f; "QR" -> qrOffsetX += 0.04f; "BARCODE" -> barcodeOffsetX += 0.04f } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("→") }
+                    OutlinedButton(onClick = { when(selectedObject) { "IMAGE" -> imageOffsetY += 0.04f; "TEXT" -> textOffsetY += 0.04f; "TEXT2" -> secondOffsetY += 0.04f; "QR" -> qrOffsetY += 0.04f; "BARCODE" -> barcodeOffsetY += 0.04f } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(34.dp)) { Text("↓") }
+                }
+            }
+        }
+
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -499,13 +531,17 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
 
 
 @Composable
-private fun DesignerToolButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun DesignerToolButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(54.dp),
+        modifier = modifier.height(68.dp),
         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
         shape = RoundedCornerShape(12.dp)
     ) {
-        Text(title, fontSize = 11.sp, maxLines = 1)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = title, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.height(3.dp))
+            Text(title, fontSize = 10.sp, maxLines = 1)
+        }
     }
 }
