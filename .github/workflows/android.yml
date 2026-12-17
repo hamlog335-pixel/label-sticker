@@ -51,4 +51,4 @@ jobs:
           if-no-files-found: error
           
 
-# Rebuild after editor layout refresh
+# Version 0.7 UI update build
