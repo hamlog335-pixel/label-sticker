@@ -30,6 +30,9 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.ContentCopy
@@ -276,7 +279,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             colors = CardDefaults.cardColors(containerColor = Color(0xFFF4F1FF))
                         ) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.Check; "Date" -> Icons.Default.Check; "Frame" -> Icons.Default.Check; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF5525D5), modifier = Modifier.size(26.dp))
+                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.QrCode2; "Text" -> Icons.Default.TextFields; "Date" -> Icons.Default.Check; "Frame" -> Icons.Default.Check; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF5525D5), modifier = Modifier.size(26.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Text(item, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                 Text("›", color = Color(0xFF5525D5), fontSize = 22.sp)
@@ -472,10 +475,10 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DesignerToolButton("Image", Icons.Default.Image, Modifier.weight(1f)) { addingExtraImage = true; galleryLauncher.launch(arrayOf("image/*")) }
-            DesignerToolButton("QR", Icons.Default.Check, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
+            DesignerToolButton("QR", Icons.Default.QrCode2, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
             DesignerToolButton("Barcode", Icons.Default.Print, Modifier.weight(1f)) { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
-            DesignerToolButton("Text", Icons.Default.Add, Modifier.weight(1f)) { val item = DesignObject(type = "TEXT"); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
-            DesignerToolButton("More", Icons.Default.Add, Modifier.weight(1f)) { showInsertMenu = true }
+            DesignerToolButton("Text", Icons.Default.TextFields, Modifier.weight(1f)) { val item = DesignObject(type = "TEXT"); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
+            DesignerToolButton("More", Icons.Default.MoreHoriz, Modifier.weight(1f)) { showInsertMenu = true }
         }
 
         Box(
@@ -698,7 +701,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         ) {
             Button(
                 onClick = { quantityText = "1"; showPrintPreview = true },
-                modifier = Modifier.weight(1f).height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5B2BD6))
             ) {
                 Icon(Icons.Default.Print, contentDescription = null)
