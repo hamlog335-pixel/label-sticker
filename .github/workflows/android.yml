@@ -41,7 +41,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Label-Sticker-v75
+          name: Label-Sticker-v76
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           
