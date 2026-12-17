@@ -65,13 +65,19 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var showPrintPreview by remember { mutableStateOf(false) }
     var quantityText by remember { mutableStateOf("1") }
     var printing by remember { mutableStateOf(false) }
-    var frameStyle by remember(initialLabel) { mutableIntStateOf(0) }
+    var frameStyle by remember(initialLabel) { mutableIntStateOf(initialLabel?.frameStyle ?: 0) }
+    var elements by remember(initialLabel) { mutableStateOf(initialLabel?.resolvedElements() ?: listOf(LabelElement(type = ElementType.TEXT, content = "My Label"))) }
+    var selectedElementId by remember { mutableStateOf(elements.firstOrNull()?.id) }
+    val selectedElement = elements.firstOrNull { it.id == selectedElementId }
+    fun updateSelected(transform: (LabelElement) -> LabelElement) {
+        elements = elements.map { if (it.id == selectedElementId) transform(it) else it }
+    }
     val colors = listOf(Color.White, Color(0xFFFFF3CD), Color(0xFFEAF2FF), Color(0xFFE8F5E9))
     val names = listOf("سفید", "کریم", "ہلکا نیلا", "ہلکا سبز")
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
     val height = if (customSize) customHeight.toIntOrNull() ?: 0 else sizes[selectedSize].height
     val safeRatio = if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.05f, 20f) else 1f
-    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY, frameStyle)
+    val currentLabel = SavedLabel(initialLabel?.id ?: System.currentTimeMillis(), labelText, width, height, fontSize, bold, selectedColor, imageUri, imageScale, imageOffsetX, imageOffsetY, frameStyle, elements)
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -180,6 +186,30 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             TextButton(onClick = { val date = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date()); labelText = if (labelText.isBlank()) date else "$labelText\n$date" }) { Icon(Icons.Default.Add, contentDescription = null); Text("تاریخ") }
         }
         OutlinedTextField(value = labelText, onValueChange = { labelText = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("یہاں اپنا متن لکھیں") })
+        Text("اشیاء", fontWeight = FontWeight.Bold)
+        elements.sortedByDescending { it.layer }.forEach { item ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(selected = selectedElementId == item.id, onClick = { selectedElementId = item.id }, label = { Text(when(item.type) { ElementType.DATE -> "تاریخ: ${item.content}"; ElementType.IMAGE -> "تصویر"; ElementType.QR -> "QR"; ElementType.BARCODE -> "بارکوڈ"; else -> item.content.take(18) }) })
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = {
+                    val copy = item.copy(id = System.nanoTime(), x = (item.x + .04f).coerceAtMost(.95f), y = (item.y + .04f).coerceAtMost(.95f), layer = (elements.maxOfOrNull { it.layer } ?: 0) + 1)
+                    elements = elements + copy; selectedElementId = copy.id
+                }) { Text("نقل") }
+                TextButton(onClick = { elements = elements.filterNot { it.id == item.id }; if (selectedElementId == item.id) selectedElementId = elements.firstOrNull()?.id }) { Text("حذف") }
+            }
+        }
+        if (selectedElement != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf("اوپر", "نیچے", "بائیں", "دائیں").forEachIndexed { i, title ->
+                    OutlinedButton(onClick = { updateSelected { e -> when(i) { 0 -> e.copy(y=(e.y-.03f).coerceAtLeast(0f)); 1 -> e.copy(y=(e.y+.03f).coerceAtMost(1f)); 2 -> e.copy(x=(e.x-.03f).coerceAtLeast(0f)); else -> e.copy(x=(e.x+.03f).coerceAtMost(1f)) } } }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text(title, fontSize = 10.sp) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { updateSelected { it.copy(rotation = it.rotation - 15f) } }, modifier = Modifier.weight(1f)) { Text("گھمائیں") }
+                OutlinedButton(onClick = { updateSelected { it.copy(flipX = !it.flipX) } }, modifier = Modifier.weight(1f)) { Text("آئینہ") }
+                OutlinedButton(onClick = { updateSelected { it.copy(layer = (elements.maxOfOrNull { v -> v.layer } ?: 0) + 1) } }, modifier = Modifier.weight(1f)) { Text("آگے لائیں") }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("متن کا سائز", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("${fontSize.toInt()} sp", color = Color(0xFF1765E8), fontWeight = FontWeight.Bold)
