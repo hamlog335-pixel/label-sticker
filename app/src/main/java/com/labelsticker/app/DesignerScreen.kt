@@ -128,6 +128,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 }
             },
             confirmButton = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 Button(enabled = !printing && width in 1..200 && height in 1..200 && (quantityText.toIntOrNull() ?: 0) in 1..999, onClick = {
                     if (!BixolonPrinterManager.isConnected()) {
                         showPrinterPicker = true
@@ -144,6 +145,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     }.start()
                     }
                 }) { Text(if (printing) "پرنٹ ہو رہا ہے..." else "پرنٹ کریں") }
+                }
             },
             dismissButton = {}
         )
