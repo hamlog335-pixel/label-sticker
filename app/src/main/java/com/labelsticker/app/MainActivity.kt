@@ -19,8 +19,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalOffer
@@ -402,20 +400,11 @@ fun SettingsScreen(onBack: () -> Unit, onBluetoothClick: () -> Unit) {
                     Text("Ameer Bin Meer", modifier = Modifier.fillMaxWidth(), color = Color(0xFF17233D), fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         SocialMediaButton("WhatsApp", Color(0xFF25D366), onClick = { openSocialLink("https://wa.me/923355855554") }) {
-                            Icon(Icons.Default.Chat, contentDescription = "WhatsApp", tint = Color.White, modifier = Modifier.size(23.dp))
-                        }
-                        SocialMediaButton("Facebook", Color(0xFF1877F2), onClick = { openSocialLink("https://www.facebook.com/share/1GoYhmFJRL/") }) {
-                            Text("f", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                        SocialMediaButton("Instagram", Color(0xFFE4405F), onClick = { openSocialLink("https://www.instagram.com/ameerbinmeer.pk?hvrq=ZDJmajRtdGVudHdl") }) {
-                            Icon(Icons.Default.CameraAlt, contentDescription = "Instagram", tint = Color.White, modifier = Modifier.size(23.dp))
-                        }
-                        SocialMediaButton("YouTube", Color(0xFFFF0033), onClick = { openSocialLink("https://youtube.com/@ameerbinmeer.pk1?si=vyGZxDXqpkVZsgSF") }) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "YouTube", tint = Color.White, modifier = Modifier.size(25.dp))
+                            Icon(Icons.Default.Chat, contentDescription = "WhatsApp", tint = Color.White, modifier = Modifier.size(25.dp))
                         }
                     }
                     Divider(color = Color(0xFFE0E0E0))
