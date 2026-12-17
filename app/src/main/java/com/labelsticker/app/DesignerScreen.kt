@@ -15,10 +15,12 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
@@ -108,6 +110,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var barcodeOffsetY by remember(initialLabel) { mutableFloatStateOf(initialLabel?.barcodeOffsetY ?: 0f) }
     var labelImage by remember(imageUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var showPrintPreview by remember { mutableStateOf(false) }
+    var showPrinterPicker by remember { mutableStateOf(false) }
     var quantityText by remember { mutableStateOf("1") }
     var printing by remember { mutableStateOf(false) }
     var showInsertMenu by remember { mutableStateOf(false) }
@@ -183,6 +186,16 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
 
     BackHandler(enabled = showPrintPreview) { showPrintPreview = false }
 
+    if (showPrinterPicker) {
+        PrinterConnectionDialog(
+            onDismiss = { showPrinterPicker = false },
+            onConnected = { name ->
+                showPrinterPicker = false
+                Toast.makeText(context, uiText("Printer connected: $name"), Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
     if (showPrintPreview) {
         AlertDialog(
             onDismissRequest = { if (!printing) showPrintPreview = false },
@@ -191,7 +204,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             titleContentColor = Color(0xFF17233D),
             textContentColor = Color(0xFF34445A),
             tonalElevation = 18.dp,
-            title = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(uiText("Print Preview"), modifier = Modifier.weight(1f), color = Color(0xFF17233D), fontWeight = FontWeight.Bold); IconButton(onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) { Toast.makeText(context, uiText("Bluetooth settings unavailable"), Toast.LENGTH_SHORT).show() } }) { Icon(Icons.Default.Bluetooth, contentDescription = uiText("Bluetooth"), tint = Color(0xFF239ED0)) } } },
+            title = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(uiText("Print Preview"), modifier = Modifier.weight(1f), color = Color(0xFF17233D), fontWeight = FontWeight.Bold); Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFFDDF1FA)).clickable { showPrinterPicker = true }, contentAlignment = Alignment.Center) { Icon(Icons.Default.Bluetooth, contentDescription = uiText("Bluetooth"), tint = Color(0xFF239ED0), modifier = Modifier.size(22.dp)) } } },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
