@@ -47,11 +47,26 @@ object BixolonPrinterManager {
             ?: throw IllegalStateException("Bluetooth is not available on this phone.")
 
         return try {
-            // Read every device paired in Android settings, not only printers currently advertising.
+            // Keep the Android paired-device list, including printers that are powered off.
             val devices = adapter.bondedDevices?.toMutableList() ?: mutableListOf()
 
-            // Keep the last selected printer visible as a fallback if Android temporarily
-            // returns an empty bonded-device list.
+            // Also run the BIXOLON discovery used by the original working list. This restores
+            // nearby printer results while retaining paired printers that are currently offline.
+            if (adapter.isEnabled) {
+                try {
+                    val sdk = printer ?: BixolonLabelPrinter(context.applicationContext).also { printer = it }
+                    sdk.findBluetoothPrinters().toList().forEach { discovered ->
+                        if (devices.none { it.address == discovered.address }) devices.add(discovered)
+                    }
+                } catch (_: Exception) {
+                    // Keep the Android paired-device results even if discovery is unavailable.
+                } catch (_: LinkageError) {
+                    // Keep the Android paired-device results if the printer SDK is unavailable.
+                }
+            }
+
+            // Keep the last selected printer visible if Android temporarily returns an empty
+            // bonded-device list and the SDK discovery has not found it yet.
             val savedAddress = context.getSharedPreferences("label_sticker_designs", 0)
                 .getString("printer_address", null)
             if (!savedAddress.isNullOrBlank() && devices.none { it.address == savedAddress }) {
