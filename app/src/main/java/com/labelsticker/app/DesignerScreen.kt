@@ -510,7 +510,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         }
                         .pointerInput(selectedObject, selectedExtraId, selectedBounds) {
                             awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val down = awaitFirstDown(requireUnconsumed = false)
                                 val bounds = selectedBounds
                                 val handlePoints = bounds?.let {
                                     listOf(Offset(it.left, it.top), Offset(it.right, it.top), Offset(it.left, it.bottom), Offset(it.right, it.bottom))
