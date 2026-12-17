@@ -10,7 +10,11 @@ object AppLanguage {
 
 fun uiText(value: String): String {
     if (!AppLanguage.isUrdu) return value
-    return urduTranslations[value] ?: value
+    urduTranslations[value]?.let { return it }
+    if (value.startsWith("Size:")) return "سائز:" + value.removePrefix("Size:")
+    if (value.startsWith("Zoom:")) return "زوم:" + value.removePrefix("Zoom:")
+    if (value.startsWith("Printer connected:")) return "پرنٹر منسلک ہو گیا:" + value.removePrefix("Printer connected:")
+    return value
 }
 
 private val urduTranslations = mapOf(
@@ -170,5 +174,22 @@ private val urduTranslations = mapOf(
         "No saved labels yet" to "ابھی کوئی محفوظ لیبل نہیں",
         "Untitled label" to "بغیر نام کا لیبل",
         "No saved stickers yet" to "ابھی کوئی محفوظ اسٹیکر نہیں",
-        "Create and save a new sticker" to "نیا اسٹیکر بنائیں اور محفوظ کریں"
+        "Create and save a new sticker" to "نیا اسٹیکر بنائیں اور محفوظ کریں",
+    "Language" to "زبان",
+,
+    "Label settings" to "لیبل کی سیٹنگز",
+,
+    "copies" to "کاپیاں",
+,
+    "sets" to "سیٹس",
+,
+    "speed (ips)" to "رفتار (آئی پی ایس)",
+,
+    "printing density" to "پرنٹ کی گہرائی",
+,
+    "Printer connected: $name" to "پرنٹر منسلک ہو گیا: $name",
+,
+    "Size: $width × $height mm" to "سائز: $width × $height ملی میٹر",
+,
+    "Sans" to "سادہ"
 )
