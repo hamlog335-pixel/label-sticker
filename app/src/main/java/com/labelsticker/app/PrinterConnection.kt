@@ -426,7 +426,7 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                                 Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color(0xFF239ED0), modifier = Modifier.size(29.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(name, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color.White)
+                                    Text(name, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color(0xFF17233D))
                                     Text(device.address, style = MaterialTheme.typography.bodySmall, color = Color(0xFF60758A))
                                 }
                                 Text("Connect", color = Color(0xFF239ED0), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
