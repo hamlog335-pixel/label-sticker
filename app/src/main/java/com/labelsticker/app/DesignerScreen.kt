@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Image
@@ -137,7 +138,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     if (showPrintPreview) {
         AlertDialog(
             onDismissRequest = { if (!printing) showPrintPreview = false },
-            title = { Text("Print Preview") },
+            title = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Print Preview", modifier = Modifier.weight(1f)); IconButton(onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) { Toast.makeText(context, "Bluetooth settings unavailable", Toast.LENGTH_SHORT).show() } }) { Icon(Icons.Default.Bluetooth, contentDescription = "Bluetooth") } } },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -159,6 +160,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 }
             },
             confirmButton = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 Button(enabled = !printing && width in 1..200 && height in 1..200 && (quantityText.toIntOrNull() ?: 0) in 1..999, onClick = {
                     printing = true
                     val copies = quantityText.toInt()
@@ -171,8 +173,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         }
                     }.start()
                 }) { Text(if (printing) "Printing..." else "Print") }
-            },
-            dismissButton = { IconButton(enabled = !printing, onClick = { showPrintPreview = false }) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") } }
+                }
+            }
         )
     }
 
@@ -183,7 +185,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             title = { Text("Insert Object") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Text", "Image", "Barcode", "QR Code", "Sign").forEach { item ->
+                    listOf("Text", "Image", "Barcode", "QR Code", "Sign", "Date").forEach { item ->
                         Card(
                             onClick = {
                                 showInsertMenu = false
@@ -193,6 +195,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                     "Barcode" -> { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
                                     "QR Code" -> { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
                                     "Sign" -> { labelText = "✓"; selectedObject = "TEXT"; showTextEditor = true }
+                                    "Date" -> { secondLabelText = java.text.SimpleDateFormat("dd MM yy", java.util.Locale.getDefault()).format(java.util.Date()); selectedObject = "TEXT2" }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -200,7 +203,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             colors = CardDefaults.cardColors(containerColor = Color(0xFFF4F1FF))
                         ) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.Check; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF5525D5), modifier = Modifier.size(26.dp))
+                                Icon(when (item) { "Image" -> Icons.Default.Image; "Barcode" -> Icons.Default.Print; "QR Code" -> Icons.Default.Check; "Date" -> Icons.Default.Check; else -> Icons.Default.Add }, contentDescription = null, tint = Color(0xFF5525D5), modifier = Modifier.size(26.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Text(item, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                 Text("›", color = Color(0xFF5525D5), fontSize = 22.sp)
