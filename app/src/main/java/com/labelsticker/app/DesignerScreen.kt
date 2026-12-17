@@ -181,7 +181,8 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                 if (qrBitmap != null) Image(qrBitmap!!.asImageBitmap(), contentDescription = "QR Code", contentScale = ContentScale.Fit, modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * 45).dp, y = (qrOffsetY * 45).dp).size(76.dp * qrScale))
                                 if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = "Barcode", contentScale = ContentScale.Fit, modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * 45).dp, y = (barcodeOffsetY * 45).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale))
                                 StickerGrid(width, height, Modifier.fillMaxSize())
-                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRoundRect(color = Color(0xFFB58A62), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())) }
+                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRoundRect(color = if (overflowKeys.isEmpty()) Color(0xFFB58A62) else Color.Red, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
+                                if (overflowKeys.isNotEmpty()) Text("OBJECT OUTSIDE LABEL", color = Color.Red, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).background(Color.White.copy(alpha = 0.85f))) }
                             }
                             }
                         }
@@ -533,6 +534,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
                     )
                 }
+                if (overflowKeys.isNotEmpty()) Text("OBJECT OUTSIDE LABEL", color = Color.Red, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).background(Color.White.copy(alpha = 0.85f)))
             }
         }
 
