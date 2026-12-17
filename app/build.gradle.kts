@@ -12,8 +12,8 @@ android {
         applicationId = "com.labelsticker.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 83
-        versionName = "0.4"
+        versionCode = 84
+        versionName = "0.5"
     }
 
     compileOptions {
