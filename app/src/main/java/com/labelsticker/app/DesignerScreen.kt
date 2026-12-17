@@ -111,6 +111,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var extraObjects by remember(initialLabel) { mutableStateOf(DesignObject.decode(initialLabel?.extraObjectsJson)) }
     var selectedExtraId by remember { mutableStateOf<String?>(null) }
     var overflowKeys by remember { mutableStateOf(setOf<String>()) }
+    var canvasZoom by remember { mutableFloatStateOf(1f) }
+    var canvasPanX by remember { mutableFloatStateOf(0f) }
+    var canvasPanY by remember { mutableFloatStateOf(0f) }
     val updateOverflow: (String, Boolean) -> Unit = { key, outside -> overflowKeys = if (outside) overflowKeys + key else overflowKeys - key }
     var addingExtraImage by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
@@ -462,10 +465,20 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         }
 
         Box(
-            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(10.dp)).background(Color(0xFFF2F4F7)),
             contentAlignment = Alignment.Center
         ) {
-            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(
+                Modifier.fillMaxSize().pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoomChange, _ ->
+                        canvasZoom = (canvasZoom * zoomChange).coerceIn(0.75f, 3.5f)
+                        canvasPanX += pan.x
+                        canvasPanY += pan.y
+                    }
+                },
+                contentAlignment = Alignment.Center
+            ) {
                 val ratio = safeRatio
                 // Keep editor and preview at the same enlarged on-screen scale.
                 val dpPerMm = 210f / 25.4f
@@ -473,9 +486,14 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 val stickerHeight = stickerWidth / ratio
                 Box(
                     Modifier.width(stickerWidth).height(stickerHeight)
+                        .graphicsLayer {
+                            scaleX = canvasZoom
+                            scaleY = canvasZoom
+                            translationX = canvasPanX
+                            translationY = canvasPanY
+                        }
                         .clip(RoundedCornerShape(5.dp))
                         .background(Color.White)
-                        .then(Modifier.background(Color.Transparent, RoundedCornerShape(5.dp)))
                         ,
                     contentAlignment = Alignment.Center
                 ) {
@@ -557,32 +575,6 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                 }
                 if (overflowKeys.isNotEmpty()) Text("OBJECT OUTSIDE LABEL", color = Color.Red, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).background(Color.White.copy(alpha = 0.85f)))
 
-                // Quick edit control for the currently selected sticker object.
-                if (selectedObject in listOf("TEXT", "TEXT2", "IMAGE", "QR", "BARCODE", "EXTRA_TEXT", "EXTRA_IMAGE")) {
-                    Surface(
-                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp),
-                        shape = RoundedCornerShape(50),
-                        color = Color(0xFF5525D5),
-                        shadowElevation = 5.dp
-                    ) {
-                        IconButton(
-                            onClick = {
-                                when (selectedObject) {
-                                    "TEXT", "TEXT2", "EXTRA_TEXT" -> showTextEditor = true
-                                    "IMAGE", "EXTRA_IMAGE" -> showImageEditor = true
-                                    "QR", "BARCODE" -> {
-                                        codeType = selectedObject
-                                        codeValue = if (selectedObject == "QR") qrValue else barcodeValue
-                                        showCodeEditor = true
-                                    }
-                                }
-                            },
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit selected object", tint = Color.White)
-                        }
-                    }
-                }
             }
         }
 
