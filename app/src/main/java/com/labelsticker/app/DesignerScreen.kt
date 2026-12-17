@@ -568,7 +568,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         if (id != null) { extraObjects = extraObjects.filterNot { it.id == id }; selectedExtraId = null; selectedObject = "TEXT" }
                         else when (selectedObject) { "TEXT" -> labelText = ""; "TEXT2" -> secondLabelText = ""; "IMAGE" -> { imageUri = null; imageScale = 1f }; "QR" -> qrValue = ""; "BARCODE" -> barcodeValue = "" }
                     }
-                }       }
+                }
             }
         }
 
