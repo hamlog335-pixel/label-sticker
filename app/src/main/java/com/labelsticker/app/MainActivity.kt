@@ -104,16 +104,27 @@ fun LabelStickerApp() {
         if (showExitConfirm) {
             AlertDialog(
                 onDismissRequest = { showExitConfirm = false },
-                title = { Text("Exit app?") },
-                text = { Text("Do you want to exit the app?") },
+                shape = RoundedCornerShape(24.dp),
+                containerColor = Color.White,
+                title = { Text("Exit app?", color = Color(0xFF17233D), fontWeight = FontWeight.Bold) },
+                text = { Text("Do you want to exit the app?", color = Color(0xFF60758A)) },
                 confirmButton = {
-                    TextButton(onClick = {
-                        showExitConfirm = false
-                        (context as? Activity)?.finish()
-                    }) { Text("Exit", color = Blue) }
+                    Button(
+                        onClick = {
+                            showExitConfirm = false
+                            (context as? Activity)?.finish()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color.White)
+                    ) { Text("Exit", fontWeight = FontWeight.SemiBold) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showExitConfirm = false }) { Text("Cancel") }
+                    OutlinedButton(
+                        onClick = { showExitConfirm = false },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF60758A)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB8C9D6))
+                    ) { Text("Cancel", fontWeight = FontWeight.SemiBold) }
                 }
             )
         }
