@@ -56,6 +56,7 @@ fun LabelStickerApp() {
     val context = LocalContext.current
     var showDesigner by remember { mutableStateOf(false) }
     var showSaved by remember { mutableStateOf(false) }
+    var showRecent by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showDefaults by remember { mutableStateOf(false) }
     var editingLabel by remember { mutableStateOf<SavedLabel?>(null) }
@@ -70,12 +71,14 @@ fun LabelStickerApp() {
         }.start()
     }
 
-    BackHandler(enabled = showDesigner || showSaved || showSettings || showDefaults) {
+    BackHandler(enabled = showDesigner || showSaved || showRecent || showSettings || showDefaults) {
         if (showDesigner) {
             showDesigner = false
             editingLabel = null
         } else if (showSaved) {
             showSaved = false
+        } else if (showRecent) {
+            showRecent = false
         } else if (showSettings) {
             showSettings = false
         } else if (showDefaults) {
@@ -103,6 +106,8 @@ fun LabelStickerApp() {
                 onBack = { showSettings = false },
                 onBluetoothClick = { showPrinterDialog = true }
             )
+        } else if (showRecent) {
+            RecentLabelsScreen(onBack = { showRecent = false }, onEdit = { label -> editingLabel = label; showRecent = false; showDesigner = true })
         } else if (showSaved) {
             SavedDesignsScreen(onBack = { showSaved = false }, onEdit = { label -> editingLabel = label; showSaved = false; showDesigner = true })
         } else if (showDesigner) {
@@ -186,7 +191,7 @@ fun LabelStickerApp() {
                             title = "Recent Labels",
                             icon = { Icon(Icons.Default.History, null, tint = Blue, modifier = Modifier.size(30.dp)) },
                             modifier = Modifier.weight(1f)
-                        ) { showSaved = true }
+                        ) { showRecent = true }
                         QuickCard(
                             title = "Default Stickers",
                             icon = { Icon(Icons.Default.LocalOffer, null, tint = Blue, modifier = Modifier.size(26.dp)) },
