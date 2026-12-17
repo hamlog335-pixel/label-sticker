@@ -129,6 +129,9 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             },
             confirmButton = {
                 Button(enabled = !printing && width in 1..200 && height in 1..200 && (quantityText.toIntOrNull() ?: 0) in 1..999, onClick = {
+                    if (!BixolonPrinterManager.isConnected()) {
+                        showPrinterPicker = true
+                    } else {
                     printing = true
                     val copies = quantityText.toInt()
                     Thread {
@@ -139,6 +142,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                             context.mainExecutor.execute { printing = false; Toast.makeText(context, e.message ?: "پرنٹنگ ناکام", Toast.LENGTH_LONG).show() }
                         }
                     }.start()
+                    }
                 }) { Text(if (printing) "پرنٹ ہو رہا ہے..." else "پرنٹ کریں") }
             },
             dismissButton = {}
