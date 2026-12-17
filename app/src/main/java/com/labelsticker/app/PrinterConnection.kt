@@ -233,10 +233,14 @@ object BixolonPrinterManager {
             sdk.setOffset(printerOffset)
             sdk.setCutterPosition(tearOffset)
             sdk.clearBuffer()
-            sdk.setWidth(widthDots)
-            sdk.setLength(heightDots, 0, mediaType, 0)
-            val drawResult = sdk.drawBitmap(bitmap, 0, 0, widthDots, heightDots, true)
-            if (drawResult != 0) throw IllegalStateException("Could not prepare label. Code: $drawResult")
+            val widthResult = sdk.setWidth(widthDots)
+            if (widthResult != 0) throw IllegalStateException("Printer rejected label width. Code: $widthResult, printer error: ${sdk.getLastError()}")
+            val lengthResult = sdk.setLength(heightDots, 0, mediaType, 0)
+            if (lengthResult != 0) throw IllegalStateException("Printer rejected label length. Code: $lengthResult, printer error: ${sdk.getLastError()}")
+            // BIXOLON drawBitmap arguments are: bitmap, x, y, width, brightness level, dithering.
+            // The previous code passed label height as brightness, which prevented bitmap printing.
+            val drawResult = sdk.drawBitmap(bitmap, 0, 0, widthDots, 50, true)
+            if (drawResult != 0) throw IllegalStateException("Could not prepare label. Code: $drawResult, printer error: ${sdk.getLastError()}")
             if (prefs.getString("cutting_option", "Tear off") == "Cut") {
                 sdk.setAutoCutter(true, prefs.getInt("auto_counting", 1).coerceAtLeast(1))
             } else {
