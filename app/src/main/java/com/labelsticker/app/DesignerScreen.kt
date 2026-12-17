@@ -46,9 +46,6 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         LabelSize("30 × 19 mm", 30, 19),
         LabelSize("28 × 38 mm", 28, 38),
         LabelSize("50 × 50 mm", 50, 50),
-        LabelSize("40 × 30 mm", 40, 30),
-        LabelSize("50 × 30 mm", 50, 30),
-        LabelSize("60 × 40 mm", 60, 40)
     )
     var selectedSize by remember(initialLabel) { mutableIntStateOf(initialLabel?.let { sizes.indexOfFirst { s -> s.width == it.width && s.height == it.height }.coerceAtLeast(0) } ?: sizes.indexOfFirst { it.width == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30) && it.height == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19) }.coerceAtLeast(0)) }
     var customSize by remember(initialLabel) { mutableStateOf(if (initialLabel != null) sizes.none { it.width == initialLabel.width && it.height == initialLabel.height } else sizes.none { it.width == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_width", 30) && it.height == context.getSharedPreferences("label_sticker_designs", 0).getInt("default_height", 19) }) }
@@ -74,6 +71,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
     var showTextEditor by remember { mutableStateOf(false) }
     var showImageEditor by remember { mutableStateOf(false) }
     var showSizeEditor by remember { mutableStateOf(false) }
+    var showSizeOptions by remember { mutableStateOf(false) }
     var showCodeEditor by remember { mutableStateOf(false) }
     var selectedObject by remember { mutableStateOf("TEXT") }
     val width = if (customSize) customWidth.toIntOrNull() ?: 0 else sizes[selectedSize].width
@@ -223,6 +221,35 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         )
     }
 
+    if (showSizeOptions) {
+        AlertDialog(
+            onDismissRequest = { showSizeOptions = false },
+            title = { Text("Select Sticker Size") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sizes.forEachIndexed { index, size ->
+                        OutlinedButton(
+                            onClick = {
+                                selectedSize = index
+                                customSize = false
+                                showSizeOptions = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(size.title) }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showSizeOptions = false
+                            showSizeEditor = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Custom Size") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSizeOptions = false }) { Text("Close") } }
+        )
+    }
+
     if (showSizeEditor) {
         AlertDialog(
             onDismissRequest = { showSizeEditor = false },
@@ -255,7 +282,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            OutlinedButton(onClick = { showSizeEditor = true }, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = { showSizeOptions = true }, modifier = Modifier.weight(1f)) {
                 Text("$width × $height mm", fontWeight = FontWeight.Bold)
                 Text("  ▾")
             }
