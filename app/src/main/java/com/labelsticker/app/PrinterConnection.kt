@@ -351,12 +351,32 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Bluetooth Connection") },
+        shape = RoundedCornerShape(28.dp),
+        containerColor = Color(0xFF101B2E),
+        titleContentColor = Color.White,
+        textContentColor = Color(0xFFD7E5F5),
+        tonalElevation = 18.dp,
+        title = {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(48.dp).background(Color(0xFF203D5C), RoundedCornerShape(16.dp)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color(0xFF63D4FF), modifier = Modifier.size(28.dp))
+                }
+                Column {
+                    Text("Bluetooth Connection", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color.White, fontSize = 19.sp)
+                    Text("Choose your paired label printer", color = Color(0xFFAFC4DA), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (loading) CircularProgressIndicator()
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (loading) CircularProgressIndicator(color = Color(0xFF63D4FF))
+                error?.let {
+                    Text(it, color = Color(0xFFFFB4AB), modifier = Modifier.fillMaxWidth().background(Color(0xFF3A2630), RoundedCornerShape(12.dp)).padding(12.dp))
+                }
+                LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(devices) { device ->
                         val name = try { device.name ?: "Unknown printer" } catch (_: SecurityException) { "Printer" }
                         Card(
@@ -377,24 +397,30 @@ fun PrinterConnectionDialog(onDismiss: () -> Unit, onConnected: (String) -> Unit
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                            shape = RoundedCornerShape(17.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF315878)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1B304B))
                         ) {
-                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color(0xFF1765E8), modifier = Modifier.size(28.dp))
+                            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color(0xFF63D4FF), modifier = Modifier.size(29.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(name, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                                    Text(device.address, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                    Text(name, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color.White)
+                                    Text(device.address, style = MaterialTheme.typography.bodySmall, color = Color(0xFFAFC4DA))
                                 }
-                                Text("Connect", color = Color(0xFF1765E8))
+                                Text("Connect", color = Color(0xFF63D4FF), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { scan() }) { Text("Search Again") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = {
+            TextButton(onClick = { scan() }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF63D4FF))) { Text("Search Again", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFAFC4DA))) { Text("Close") }
+        }
     )
 }
