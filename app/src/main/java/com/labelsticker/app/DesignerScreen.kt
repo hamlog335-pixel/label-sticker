@@ -116,7 +116,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).background(colors[selectedColor], RoundedCornerShape(6.dp)).then(if (frameStyle == 0) Modifier else Modifier.border(if (frameStyle == 2) 3.dp else 1.dp, Color(0xFF17233D), RoundedCornerShape(if (frameStyle == 5) 0.dp else 6.dp))), contentAlignment = Alignment.Center) {
-                                LabelElementsPreview(elements, labelImage, selectedElementId, onSelect = { selectedElementId = it }, onMove = { id, dx, dy ->
+                                LabelElementsPreview(elements, selectedElementId, onSelect = { selectedElementId = it }, onMove = { id, dx, dy ->
                                     elements = elements.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f)) else it }
                                 })
                             }
@@ -158,7 +158,7 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().aspectRatio(safeRatio).clip(RoundedCornerShape(8.dp)).background(colors[selectedColor], RoundedCornerShape(8.dp)).then(if (frameStyle == 0) Modifier else Modifier.border(if (frameStyle == 2) 3.dp else 1.dp, Color(0xFF17233D), RoundedCornerShape(if (frameStyle == 5) 0.dp else 8.dp))), contentAlignment = Alignment.Center) {
-                    LabelElementsPreview(elements, labelImage, selectedElementId, onSelect = { selectedElementId = it }, onMove = { id, dx, dy ->
+                    LabelElementsPreview(elements, selectedElementId, onSelect = { selectedElementId = it }, onMove = { id, dx, dy ->
                         elements = elements.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f)) else it }
                     })
                 }
@@ -304,7 +304,15 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
 }
 
 @Composable
-private fun LabelElementsPreview(elements: List<LabelElement>, bitmap: android.graphics.Bitmap?, selectedId: Long?, onSelect: (Long) -> Unit, onMove: (Long, Float, Float) -> Unit) {
+private fun LabelElementsPreview(elements: List<LabelElement>, selectedId: Long?, onSelect: (Long) -> Unit, onMove: (Long, Float, Float) -> Unit) {
+    val context = LocalContext.current
+    val imageBitmaps = remember(elements.filter { it.type == ElementType.IMAGE }.map { it.content }) {
+        elements.filter { it.type == ElementType.IMAGE }.mapNotNull { element ->
+            runCatching {
+                context.contentResolver.openInputStream(android.net.Uri.parse(element.content))?.use { android.graphics.BitmapFactory.decodeStream(it) }
+            }.getOrNull()?.let { element.content to it }
+        }.toMap()
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         elements.sortedBy { it.layer }.forEach { element ->
             val itemModifier = Modifier
@@ -326,7 +334,7 @@ private fun LabelElementsPreview(elements: List<LabelElement>, bitmap: android.g
                     scaleY = if (element.flipY) -1f else 1f
                 }
             when (element.type) {
-                ElementType.IMAGE -> if (bitmap != null) {
+                ElementType.IMAGE -> imageBitmaps[element.content]?.let { bitmap ->
                     val cropped = remember(bitmap, element.cropLeft, element.cropTop, element.cropWidth, element.cropHeight) {
                         val left = (bitmap.width * element.cropLeft).toInt().coerceIn(0, bitmap.width - 1)
                         val top = (bitmap.height * element.cropTop).toInt().coerceIn(0, bitmap.height - 1)
