@@ -180,9 +180,30 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                                 }
                                 if (qrBitmap != null) Image(qrBitmap!!.asImageBitmap(), contentDescription = "QR Code", contentScale = ContentScale.Fit, modifier = Modifier.align(Alignment.Center).offset(x = (qrOffsetX * 45).dp, y = (qrOffsetY * 45).dp).size(76.dp * qrScale))
                                 if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = "Barcode", contentScale = ContentScale.Fit, modifier = Modifier.align(Alignment.Center).offset(x = (barcodeOffsetX * 45).dp, y = (barcodeOffsetY * 45).dp).width(140.dp * barcodeScale).height(42.dp * barcodeScale))
+                                extraObjects.forEach { obj ->
+                                    if (obj.type == "TEXT") {
+                                        Text(obj.text, color = Color(0xFF17233D), fontSize = obj.fontSize.sp, fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal,
+                                            modifier = Modifier.pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }, onDoubleTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }) }
+                                                .pointerInput(obj.id) { detectDragGestures(onDragStart = { selectedExtraId = obj.id; selectedObject = "EXTRA_TEXT" }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }
+                                                .then(if (selectedObject == "EXTRA_TEXT" && selectedExtraId == obj.id) Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier)
+                                                .zIndex(if (selectedObject == "EXTRA_TEXT" && selectedExtraId == obj.id) 10f else 0f)
+                                                .graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height }
+                                                .trackOverflow("PREVIEW_EXTRA_TEXT_" + obj.id, updateOverflow))
+                                    } else if (obj.type == "IMAGE" && obj.imageUri != null) {
+                                        val previewExtraBitmap = remember(obj.imageUri) { try { context.contentResolver.openInputStream(android.net.Uri.parse(obj.imageUri))?.use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null } }
+                                        if (previewExtraBitmap != null) Image(previewExtraBitmap.asImageBitmap(), contentDescription = "Extra sticker image", contentScale = ContentScale.Fit,
+                                            modifier = Modifier.size(72.dp * obj.scale)
+                                                .pointerInput(obj.id) { detectTapGestures(onTap = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) }
+                                                .pointerInput(obj.id) { detectDragGestures(onDragStart = { selectedExtraId = obj.id; selectedObject = "EXTRA_IMAGE" }) { change, drag -> change.consume(); extraObjects = extraObjects.map { if (it.id == obj.id) it.copy(offsetX = (it.offsetX + drag.x / size.width).coerceIn(-1f, 1f), offsetY = (it.offsetY + drag.y / size.height).coerceIn(-1f, 1f)) else it } } }
+                                                .then(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) Modifier.border(2.dp, Color(0xFF5525D5), RoundedCornerShape(4.dp)) else Modifier)
+                                                .zIndex(if (selectedObject == "EXTRA_IMAGE" && selectedExtraId == obj.id) 10f else 0f)
+                                                .graphicsLayer { translationX = obj.offsetX * size.width; translationY = obj.offsetY * size.height }
+                                                .trackOverflow("PREVIEW_EXTRA_IMAGE_" + obj.id, updateOverflow))
+                                    }
+                                }
                                 StickerGrid(width, height, Modifier.fillMaxSize())
-                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRoundRect(color = if (overflowKeys.isEmpty()) Color(0xFFB58A62) else Color.Red, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
-                                if (overflowKeys.isNotEmpty()) Text("OBJECT OUTSIDE LABEL", color = Color.Red, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).background(Color.White.copy(alpha = 0.85f))) }
+                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRoundRect(color = if (overflowKeys.isEmpty()) Color(0xFFB58A62) else Color.Red, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())) }
+                                if (overflowKeys.isNotEmpty()) Text("OBJECT OUTSIDE LABEL", color = Color.Red, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).background(Color.White.copy(alpha = 0.85f)))
                             }
                             }
                         }
