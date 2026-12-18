@@ -11,6 +11,7 @@ on:
       - feature/sticker-editor-v79
       - feature/build-222-five-ui-changes
       - feature/build-223-editor-overhaul
+      - feature/bixolon-editor-overhaul
       - feature/version-0.7-three-ui-updates
   workflow_dispatch:
 
