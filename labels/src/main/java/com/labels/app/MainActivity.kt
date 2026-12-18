@@ -135,7 +135,7 @@ private fun StickerPreview(size: LabelSize) {
             var x = 0f
             bars.forEachIndexed { i, unit ->
                 val w = unit * 1.8f
-                if (i % 2 == 0) drawRect(Color.Black, Offset(x, 0f), androidx.compose.ui.geometry.Size(w, size.height))
+                if (i % 2 == 0) drawRect(Color.Black, Offset(x, 0f), androidx.compose.ui.geometry.Size(w, this.size.height))
                 x += w + 1.2f
             }
         }
