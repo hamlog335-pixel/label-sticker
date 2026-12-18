@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -524,32 +525,26 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().background(Color(0xFF239ED0)).padding(horizontal = 10.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().background(Color(0xFF0757B8)).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = uiText("Back"), tint = Color.White) }
-            Text(uiText(if (initialLabel == null) "Sticker Maker" else "Edit Sticker"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Spacer(Modifier.weight(1f))
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedButton(onClick = { showSizeOptions = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(uiText("Size: $width × $height mm"), fontWeight = FontWeight.Bold)
-                Text(uiText("  ▾"))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Text(uiText("Sticker Editor"), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(uiText("Bixolon Style  •  $width × $height mm"), fontSize = 11.sp, color = Color(0xFFD8EAFE))
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            DesignerToolButton("Image", Icons.Default.Image, Modifier.weight(1f)) { addingExtraImage = true; galleryLauncher.launch(arrayOf("image/*")) }
-            DesignerToolButton("QR", Icons.Default.QrCode2, Modifier.weight(1f)) { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true }
-            DesignerToolButton("Barcode", Icons.Default.Print, Modifier.weight(1f)) { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true }
-            DesignerToolButton("Text", Icons.Default.TextFields, Modifier.weight(1f)) { val item = DesignObject(type = "TEXT"); extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true }
-            DesignerToolButton("More", Icons.Default.MoreHoriz, Modifier.weight(1f)) { showInsertMenu = true }
+            IconButton(onClick = { quantityText = "1"; showPrintPreview = true }) { Icon(Icons.Default.Print, contentDescription = uiText("Preview and print"), tint = Color.White) }
+            IconButton(onClick = { showPrinterPicker = true }) { Icon(Icons.Default.Bluetooth, contentDescription = uiText("Bluetooth"), tint = Color.White) }
+            IconButton(onClick = { showSizeOptions = true }) { Icon(Icons.Default.Settings, contentDescription = uiText("Label settings"), tint = Color.White) }
         }
 
+        Row(
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
         Box(
-            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 4.dp)
+            Modifier.weight(1f).fillMaxHeight()
                 .clip(RoundedCornerShape(10.dp)).background(Color(0xFFF2F4F7)),
             contentAlignment = Alignment.Center
         ) {
@@ -695,6 +690,16 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
                         modifier = Modifier.align(Alignment.Center).offset(x = stickerWidth * qrOffsetX, y = stickerHeight * qrOffsetY).size(stickerWidth * 0.42f * qrScale).pointerInput(Unit) { detectTapGestures(onTap = { selectElement("QR") }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("QR") }) { change, drag -> change.consume(); qrOffsetX = (qrOffsetX + drag.x / size.width).coerceIn(-1f, 1f); qrOffsetY = (qrOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "QR") Modifier.selectionOutline() else Modifier).zIndex(if (selectedObject == "QR") 10f else 0f).then(if (selectedObject == "QR") Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("QR", updateOverflow))
                     if (barcodeBitmap != null) Image(barcodeBitmap!!.asImageBitmap(), contentDescription = uiText("Barcode"), contentScale = ContentScale.Fit,
                         modifier = Modifier.align(Alignment.Center).offset(x = stickerWidth * barcodeOffsetX, y = stickerHeight * barcodeOffsetY).width(stickerWidth * 0.88f * barcodeScale).height(stickerHeight * 0.32f * barcodeScale).pointerInput(Unit) { detectTapGestures(onTap = { selectElement("BARCODE") }) }.pointerInput(Unit) { detectDragGestures(onDragStart = { selectElement("BARCODE") }) { change, drag -> change.consume(); barcodeOffsetX = (barcodeOffsetX + drag.x / size.width).coerceIn(-1f, 1f); barcodeOffsetY = (barcodeOffsetY + drag.y / size.height).coerceIn(-1f, 1f) } }.then(if (selectedObject == "BARCODE") Modifier.selectionOutline() else Modifier).zIndex(if (selectedObject == "BARCODE") 10f else 0f).then(if (selectedObject == "BARCODE") Modifier.onGloballyPositioned { selectedBounds = it.boundsInParent() } else Modifier).trackOverflow("BARCODE", updateOverflow))
+                    if (labelText.isBlank() && secondLabelText.isBlank() && imageUri == null && qrValue.isBlank() && barcodeValue.isBlank() && extraObjects.isEmpty()) {
+                        Column(
+                            Modifier.align(Alignment.Center).clip(RoundedCornerShape(14.dp)).clickable { showInsertMenu = true }.padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFF3B3B3B), modifier = Modifier.size(42.dp))
+                            Text(uiText("Add text or image here"), color = Color(0xFF333333), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        }
+                    }
                 }
                     androidx.compose.foundation.Canvas(
                     Modifier.width(stickerWidth).height(stickerHeight)
@@ -710,6 +715,50 @@ fun DesignerScreen(onBack: () -> Unit, initialLabel: SavedLabel? = null) {
             }
         }
 
+        Column(
+            Modifier.width(112.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp))
+                .background(Color.White).padding(6.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(uiText("OBJECT"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1672D4)).padding(vertical = 8.dp), textAlign = TextAlign.Center)
+            OutlinedButton(onClick = {
+                val item = DesignObject(type = "TEXT")
+                extraObjects = extraObjects + item; selectedExtraId = item.id; selectedObject = "EXTRA_TEXT"; showTextEditor = true
+            }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.TextFields, null); Text(uiText("Text"), fontSize = 10.sp) }
+            }
+            OutlinedButton(onClick = { addingExtraImage = true; galleryLauncher.launch(arrayOf("image/*")) },
+                modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Image, null); Text(uiText("Image"), fontSize = 10.sp) }
+            }
+            OutlinedButton(onClick = { codeType = "QR"; codeValue = qrValue; selectedObject = "QR"; showCodeEditor = true },
+                modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.QrCode2, null); Text(uiText("QR Code"), fontSize = 10.sp) }
+            }
+            OutlinedButton(onClick = { codeType = "BARCODE"; codeValue = barcodeValue; selectedObject = "BARCODE"; showCodeEditor = true },
+                modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Print, null); Text(uiText("Barcode"), fontSize = 10.sp) }
+            }
+            Text(uiText("BORDER"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1672D4)).padding(vertical = 8.dp), textAlign = TextAlign.Center)
+            OutlinedButton(onClick = { frameStyle = 0 }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                Text(uiText("None"), fontSize = 10.sp)
+            }
+            OutlinedButton(onClick = { showFrameMenu = true }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                Text(uiText("Frame"), fontSize = 10.sp)
+            }
+            Text(uiText("LABEL SIZE"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1672D4)).padding(vertical = 8.dp), textAlign = TextAlign.Center)
+            OutlinedButton(onClick = { showSizeOptions = true }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                Text(uiText("$width × $height mm"), fontSize = 10.sp, maxLines = 1)
+            }
+            OutlinedButton(onClick = { showInsertMenu = true }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp)); Text(uiText("More"), fontSize = 10.sp)
+            }
+        }
+        }
 
         if (selectedObject in listOf("TEXT", "TEXT2", "IMAGE", "QR", "BARCODE", "EXTRA_TEXT", "EXTRA_IMAGE")) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
