@@ -202,10 +202,10 @@ fun AiStickerScreen(onBack: () -> Unit) {
             secondFontSize = 16f,
             secondOffsetY = -0.15f,
             barcodeValue = "123456789012",
-            barcodeScale = 0.90f,
-            barcodeOffsetY = 0.18f,
+            barcodeScale = 0.75f,
+            barcodeOffsetY = 0.12f,
             extraObjectsJson = DesignObject.encode(
-                listOf(DesignObject(type = "TEXT", text = dateAndCost.toList().joinToString(" "), fontSize = 9f, bold = true, fontFamily = "AIHD", offsetY = 0.32f))
+                listOf(DesignObject(type = "TEXT", text = dateAndCost.toList().joinToString(" "), fontSize = 9f, bold = true, fontFamily = "Wide", offsetY = 0.42f))
             )
         )
     }
@@ -363,12 +363,12 @@ private fun renderAiStickerImage(label: SavedLabel): Bitmap {
     while (mrpPaint.measureText(label.secondText.orEmpty()) > w * 0.90f && mrpPaint.textSize > 7f) mrpPaint.textSize -= 1f
     canvas.drawText(label.secondText.orEmpty(), w / 2f, h * 0.42f - mrpPaint.ascent() / 2f, mrpPaint)
     label.barcodeValue?.takeIf { it.isNotBlank() }?.let { value ->
-        val bw = (w * 0.80f).toInt().coerceAtLeast(40)
-        val bh = (h * 0.29f).toInt().coerceAtLeast(20)
+        val bw = (w * 0.82f).toInt().coerceAtLeast(40)
+        val bh = (h * 0.32f).toInt().coerceAtLeast(20)
         val matrix = MultiFormatWriter().encode(value, BarcodeFormat.CODE_128, bw, bh, hashMapOf(EncodeHintType.MARGIN to 1))
         val code = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
         for (x in 0 until matrix.width) for (y in 0 until matrix.height) code.setPixel(x, y, if (matrix[x,y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-        canvas.drawBitmap(code, (w-code.width)/2f, h*0.45f, null)
+        canvas.drawBitmap(code, (w-code.width)/2f, h*0.46f, null)
         code.recycle()
     }
     val formula = DesignObject.decode(label.extraObjectsJson).firstOrNull { it.type == "TEXT" }?.text.orEmpty()
@@ -378,10 +378,10 @@ private fun renderAiStickerImage(label: SavedLabel): Bitmap {
             textSize = (15f * dpi / 160f).coerceAtLeast(8f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        val target = w * 0.78f
+        val target = w * 0.54f
         val measured = p.measureText(formula).coerceAtLeast(1f)
         p.textScaleX = target / measured
-        val baseline = h * 0.84f
+        val baseline = h * 0.88f
         canvas.drawText(formula, w / 2f, baseline, p)
     }
     return bitmap
