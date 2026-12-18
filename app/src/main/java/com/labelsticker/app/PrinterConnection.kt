@@ -260,7 +260,7 @@ object BixolonPrinterManager {
             throw IllegalStateException("Could not generate QR code or barcode: ${e.message}")
         }
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (label.fontFamily == "AIHD") android.graphics.Color.BLACK else android.graphics.Color.rgb(23, 35, 61)
+            color = android.graphics.Color.rgb(23, 35, 61)
             textAlign = android.graphics.Paint.Align.CENTER
             textSize = (label.fontSize * dpi / 160f).coerceIn(12f, heightDots * 0.65f)
             val base = when (label.fontFamily) {
@@ -317,10 +317,10 @@ object BixolonPrinterManager {
                         else -> android.graphics.Typeface.SANS_SERIF
                     }
                     typeface = android.graphics.Typeface.create(base, if (item.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                    if (item.fontFamily == "Wide" || item.fontFamily == "AIHD") {
-                        val targetWidth = widthDots * if (item.fontFamily == "AIHD") 0.70f else 0.88f
+                    if (item.fontFamily == "Wide") {
+                        val targetWidth = widthDots * 0.88f
                         val measuredWidth = measureText(item.text).coerceAtLeast(1f)
-                        textScaleX = minOf(1f, targetWidth / measuredWidth)
+                        textScaleX = targetWidth / measuredWidth
                     }
                 }
                 val lines = item.text.lines()
@@ -396,7 +396,7 @@ object BixolonPrinterManager {
             if (lengthResult != 0) throw IllegalStateException("Printer rejected label length. Code: $lengthResult, printer error: ${sdk.getLastError()}")
             // BIXOLON drawBitmap arguments are: bitmap, x, y, width, brightness level, dithering.
             // The previous code passed label height as brightness, which prevented bitmap printing.
-            val drawResult = sdk.drawBitmap(bitmap, 0, 0, widthDots, 50, label.fontFamily != "AIHD")
+            val drawResult = sdk.drawBitmap(bitmap, 0, 0, widthDots, 50, true)
             if (drawResult != 0) throw IllegalStateException("Could not prepare label. Code: $drawResult, printer error: ${sdk.getLastError()}")
             if (prefs.getString("cutting_option", "Tear off") == "Cut") {
                 sdk.setAutoCutter(true, prefs.getInt("auto_counting", 1).coerceAtLeast(1))
