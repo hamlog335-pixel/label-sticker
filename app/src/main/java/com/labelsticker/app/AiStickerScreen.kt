@@ -381,7 +381,9 @@ private fun renderAiStickerImage(label: SavedLabel): Bitmap {
         val target = w * 0.54f
         val measured = p.measureText(formula).coerceAtLeast(1f)
         p.textScaleX = target / measured
-        val baseline = h * 0.88f
+        p.style = Paint.Style.FILL_AND_STROKE
+        p.strokeWidth = 0.65f
+        val baseline = h * 0.85f
         canvas.drawText(formula, w / 2f, baseline, p)
     }
     return bitmap
